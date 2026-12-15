@@ -1,0 +1,463 @@
+2026-12-15T12:50:50.900Z	Initializing build environment...
+2026-12-15T12:51:13.611Z	Success: Finished initializing build environment
+2026-12-15T12:51:15.861Z	Cloning repository...
+2026-12-15T12:51:17.965Z	Detected the following tools from environment: npm@10.9.2, nodejs@24.22.1
+2026-12-15T12:51:17.966Z	Restoring from dependencies cache
+2026-12-15T12:51:17.968Z	Restoring from build output cache
+2026-12-15T12:51:18.298Z	Installing project dependencies: npm clean-install --progress=false
+2026-12-15T12:51:48.075Z	npm error code EUSAGE
+2026-12-15T12:51:48.076Z	npm error
+2026-12-15T12:51:48.076Z	npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
+2026-12-15T12:51:48.076Z	npm error
+2026-12-15T12:51:48.076Z	npm error Missing: @opennextjs/cloudflare@1.21.0 from lock file
+2026-12-15T12:51:48.076Z	npm error Missing: next@16.5.1 from lock file
+2026-12-15T12:51:48.077Z	npm error Missing: wrangler@4.173.1 from lock file
+2026-12-15T12:51:48.077Z	npm error Invalid: lock file's @supabase/supabase-js@2.108.2 does not satisfy @supabase/supabase-js@2.120.0
+2026-12-15T12:51:48.077Z	npm error Missing: @tailwindcss/postcss@4.3.5 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: @types/file-saver@2.0.7 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: adm-zip@0.6.1 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: file-saver@2.0.5 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: jszip@3.10.2 from lock file
+2026-12-15T12:51:48.078Z	npm error Invalid: lock file's postcss@8.5.14 does not satisfy postcss@8.5.35
+2026-12-15T12:51:48.078Z	npm error Missing: @ast-grep/napi@0.45.3 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: @dotenvx/dotenvx@2.38.2 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: @opennextjs/aws@4.3.0 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: ci-info@4.5.0 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: comment-json@4.6.2 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: enquirer@2.4.1 from lock file
+2026-12-15T12:51:48.078Z	npm error Invalid: lock file's esbuild@0.28.0 does not satisfy esbuild@0.28.2
+2026-12-15T12:51:48.078Z	npm error Missing: glob@14.0.9 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: resolve.exports@2.0.4 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: ts-tqdm@0.8.6 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: yargs@18.2.1 from lock file
+2026-12-15T12:51:48.078Z	npm error Missing: @ast-grep/napi-darwin-arm64@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-darwin-x64@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-linux-arm64-gnu@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-linux-arm64-musl@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-linux-x64-gnu@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-linux-x64-musl@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-win32-arm64-msvc@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-win32-ia32-msvc@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @ast-grep/napi-win32-x64-msvc@0.45.3 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @dotenvx/primitives@3.3.1 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @dotenvx/providers@0.3.13 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @dotenvx/tooling@1.0.6 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: undici@6.29.2 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: write-file-atomic@5.0.1 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: yocto-spinner@1.2.2 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @dotenvx/primitives@4.4.0 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @aws-sdk/client-cloudfront@3.984.0 from lock file
+2026-12-15T12:51:48.079Z	npm error Missing: @aws-sdk/client-dynamodb@3.984.0 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: @aws-sdk/client-lambda@3.984.0 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: @aws-sdk/client-s3@3.984.0 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: @aws-sdk/client-sqs@3.984.0 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: @node-minify/core@10.5.0 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: @node-minify/terser@10.5.0 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: @tsconfig/node18@18.2.8 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: aws4fetch@1.0.20 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: chalk@5.6.2 from lock file
+2026-12-15T12:51:48.080Z	npm error Missing: cookie@1.1.1 from lock file
+2026-12-15T12:51:48.081Z	npm error Invalid: lock file's express@4.22.1 does not satisfy express@5.3.0
+2026-12-15T12:51:48.081Z	npm error Invalid: lock file's path-to-regexp@0.1.13 does not satisfy path-to-regexp@6.3.0
+2026-12-15T12:51:48.082Z	npm error Missing: urlpattern-polyfill@10.1.0 from lock file
+2026-12-15T12:51:48.082Z	npm error Missing: yaml@2.9.1 from lock file
+2026-12-15T12:51:48.082Z	npm error Missing: @aws-crypto/sha256-browser@5.2.0 from lock file
+2026-12-15T12:51:48.082Z	npm error Missing: @aws-crypto/sha256-js@5.2.0 from lock file
+2026-12-15T12:51:48.082Z	npm error Missing: @aws-sdk/core@3.982.0 from lock file
+2026-12-15T12:51:48.082Z	npm error Missing: @aws-sdk/credential-provider-node@3.973.0 from lock file
+2026-12-15T12:51:48.082Z	npm error Missing: @aws-sdk/middleware-host-header@3.972.64 from lock file
+2026-12-15T12:51:48.086Z	npm error Missing: @aws-sdk/middleware-logger@3.972.63 from lock file
+2026-12-15T12:51:48.086Z	npm error Missing: @aws-sdk/middleware-recursion-detection@3.972.65 from lock file
+2026-12-15T12:51:48.086Z	npm error Missing: @aws-sdk/middleware-user-agent@3.972.93 from lock file
+2026-12-15T12:51:48.086Z	npm error Missing: @aws-sdk/region-config-resolver@3.972.67 from lock file
+2026-12-15T12:51:48.086Z	npm error Missing: @aws-sdk/types@3.975.2 from lock file
+2026-12-15T12:51:48.086Z	npm error Missing: @aws-sdk/util-endpoints@3.984.0 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @aws-sdk/util-user-agent-browser@3.972.64 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @aws-sdk/util-user-agent-node@3.973.79 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/config-resolver@4.7.2 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/core@3.43.0 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/fetch-http-handler@5.8.1 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/hash-node@4.5.2 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/invalid-dependency@4.5.2 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/middleware-content-length@4.5.2 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/middleware-endpoint@4.7.2 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/middleware-retry@4.8.2 from lock file
+2026-12-15T12:51:48.087Z	npm error Missing: @smithy/middleware-serde@4.5.2 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/middleware-stack@4.5.2 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/node-config-provider@4.6.2 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/node-http-handler@4.14.2 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/protocol-http@5.6.2 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/smithy-client@4.15.2 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/types@4.21.0 from lock file
+2026-12-15T12:51:48.088Z	npm error Missing: @smithy/url-parser@4.5.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-base64@4.6.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-body-length-browser@4.5.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-body-length-node@4.5.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-defaults-mode-browser@4.6.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-defaults-mode-node@4.5.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-endpoints@3.7.2 from lock file
+2026-12-15T12:51:48.089Z	npm error Missing: @smithy/util-middleware@4.5.2 from lock file
+2026-12-15T12:51:48.090Z	npm error Missing: @smithy/util-retry@4.6.2 from lock file
+2026-12-15T12:51:48.091Z	npm error Missing: @smithy/util-stream@4.8.2 from lock file
+2026-12-15T12:51:48.091Z	npm error Missing: @smithy/util-utf8@4.5.2 from lock file
+2026-12-15T12:51:48.102Z	npm error Missing: @smithy/util-waiter@4.6.2 from lock file
+2026-12-15T12:51:48.102Z	npm error Missing: @aws-crypto/supports-web-crypto@5.2.0 from lock file
+2026-12-15T12:51:48.102Z	npm error Missing: @aws-crypto/util@5.2.0 from lock file
+2026-12-15T12:51:48.102Z	npm error Missing: @aws-sdk/util-locate-window@3.965.10 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/util-utf8@2.3.0 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/util-utf8@2.3.0 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/dynamodb-codec@3.973.65 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-endpoint-discovery@3.972.41 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/eventstream-serde-browser@4.5.2 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/eventstream-serde-config-resolver@4.6.2 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/eventstream-serde-node@4.5.2 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-crypto/sha1-browser@5.2.0 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-bucket-endpoint@3.972.69 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-expect-continue@3.972.65 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-flexible-checksums@3.974.73 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-location-constraint@3.972.62 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-sdk-s3@3.972.96 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/middleware-ssec@3.972.62 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @aws-sdk/signature-v4-multi-region@3.984.0 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/hash-blob-browser@4.5.2 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/hash-stream-node@4.5.2 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/md5-js@4.5.2 from lock file
+2026-12-15T12:51:48.103Z	npm error Missing: @smithy/util-utf8@2.3.0 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws-sdk/middleware-sdk-sqs@3.972.52 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws-sdk/xml-builder@3.972.45 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws/lambda-invoke-store@0.3.0 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @smithy/signature-v4@5.7.6 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: bowser@2.15.1 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws-sdk/credential-provider-env@3.972.89 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws-sdk/credential-provider-http@3.973.0 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws-sdk/credential-provider-ini@3.974.0 from lock file
+2026-12-15T12:51:48.104Z	npm error Missing: @aws-sdk/credential-provider-process@3.972.89 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/credential-provider-sso@3.974.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/credential-provider-web-identity@3.973.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @smithy/credential-provider-imds@4.6.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/credential-provider-login@3.973.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/nested-clients@3.998.8 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/token-providers@3.1190.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/endpoint-cache@3.972.11 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: mnemonist@0.38.3 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/checksums@3.1002.10 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/signature-v4-multi-region@3.996.53 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @aws-sdk/signature-v4-multi-region@3.996.53 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: @node-minify/utils@10.5.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: terser@5.46.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: fast-glob@3.3.3 from lock file
+2026-12-15T12:51:48.105Z	npm error Missing: gzip-size@7.0.0 from lock file
+2026-12-15T12:51:48.105Z	npm error Invalid: lock file's @supabase/auth-js@2.108.2 does not satisfy @supabase/auth-js@2.120.0
+2026-12-15T12:51:48.105Z	npm error Invalid: lock file's @supabase/functions-js@2.108.2 does not satisfy @supabase/functions-js@2.120.0
+2026-12-15T12:51:48.105Z	npm error Invalid: lock file's @supabase/postgrest-js@2.108.2 does not satisfy @supabase/postgrest-js@2.120.0
+2026-12-15T12:51:48.105Z	npm error Invalid: lock file's @supabase/realtime-js@2.108.2 does not satisfy @supabase/realtime-js@2.120.0
+2026-12-15T12:51:48.105Z	npm error Invalid: lock file's @supabase/storage-js@2.108.2 does not satisfy @supabase/storage-js@2.120.0
+2026-12-15T12:51:48.105Z	npm error Invalid: lock file's @supabase/phoenix@0.4.4 does not satisfy @supabase/phoenix@0.4.5
+2026-12-15T12:51:48.106Z	npm error Missing: @alloc/quick-lru@5.3.0 from lock file
+2026-12-15T12:51:48.106Z	npm error Missing: @tailwindcss/node@4.3.5 from lock file
+2026-12-15T12:51:48.106Z	npm error Missing: @tailwindcss/oxide@4.3.5 from lock file
+2026-12-15T12:51:48.106Z	npm error Missing: tailwindcss@4.3.5 from lock file
+2026-12-15T12:51:48.106Z	npm error Missing: array-timsort@1.0.3 from lock file
+2026-12-15T12:51:48.106Z	npm error Missing: esprima@4.0.1 from lock file
+2026-12-15T12:51:48.106Z	npm error Missing: ansi-colors@4.1.3 from lock file
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/aix-ppc64@0.28.0 does not satisfy @esbuild/aix-ppc64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/android-arm@0.28.0 does not satisfy @esbuild/android-arm@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/android-arm64@0.28.0 does not satisfy @esbuild/android-arm64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/android-x64@0.28.0 does not satisfy @esbuild/android-x64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/darwin-arm64@0.28.0 does not satisfy @esbuild/darwin-arm64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/darwin-x64@0.28.0 does not satisfy @esbuild/darwin-x64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/freebsd-arm64@0.28.0 does not satisfy @esbuild/freebsd-arm64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/freebsd-x64@0.28.0 does not satisfy @esbuild/freebsd-x64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-arm@0.28.0 does not satisfy @esbuild/linux-arm@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-arm64@0.28.0 does not satisfy @esbuild/linux-arm64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-ia32@0.28.0 does not satisfy @esbuild/linux-ia32@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-loong64@0.28.0 does not satisfy @esbuild/linux-loong64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-mips64el@0.28.0 does not satisfy @esbuild/linux-mips64el@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-ppc64@0.28.0 does not satisfy @esbuild/linux-ppc64@0.28.2
+2026-12-15T12:51:48.106Z	npm error Invalid: lock file's @esbuild/linux-riscv64@0.28.0 does not satisfy @esbuild/linux-riscv64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/linux-s390x@0.28.0 does not satisfy @esbuild/linux-s390x@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/linux-x64@0.28.0 does not satisfy @esbuild/linux-x64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/netbsd-arm64@0.28.0 does not satisfy @esbuild/netbsd-arm64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/netbsd-x64@0.28.0 does not satisfy @esbuild/netbsd-x64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/openbsd-arm64@0.28.0 does not satisfy @esbuild/openbsd-arm64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/openbsd-x64@0.28.0 does not satisfy @esbuild/openbsd-x64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/openharmony-arm64@0.28.0 does not satisfy @esbuild/openharmony-arm64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/sunos-x64@0.28.0 does not satisfy @esbuild/sunos-x64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/win32-arm64@0.28.0 does not satisfy @esbuild/win32-arm64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/win32-ia32@0.28.0 does not satisfy @esbuild/win32-ia32@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's @esbuild/win32-x64@0.28.0 does not satisfy @esbuild/win32-x64@0.28.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's accepts@1.3.8 does not satisfy accepts@2.0.0
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's body-parser@1.20.5 does not satisfy body-parser@2.4.0
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's content-disposition@0.5.4 does not satisfy content-disposition@2.0.1
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's content-type@1.0.5 does not satisfy content-type@2.1.0
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's cookie-signature@1.0.7 does not satisfy cookie-signature@1.2.2
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's encodeurl@2.0.0 does not satisfy encodeurl@2.0.3
+2026-12-15T12:51:48.120Z	npm error Invalid: lock file's finalhandler@1.3.2 does not satisfy finalhandler@2.1.1
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's fresh@0.5.2 does not satisfy fresh@2.0.0
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's merge-descriptors@1.0.3 does not satisfy merge-descriptors@2.0.0
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's mime-types@2.1.35 does not satisfy mime-types@3.0.2
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's on-finished@2.4.1 does not satisfy on-finished@2.4.2
+2026-12-15T12:51:48.121Z	npm error Missing: once@1.4.0 from lock file
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's proxy-addr@2.0.7 does not satisfy proxy-addr@2.0.8
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's qs@6.14.2 does not satisfy qs@6.17.2
+2026-12-15T12:51:48.121Z	npm error Invalid: lock file's range-parser@1.2.1 does not satisfy range-parser@1.3.0
+2026-12-15T12:51:48.141Z	npm error Missing: router@2.3.0 from lock file
+2026-12-15T12:51:48.141Z	npm error Invalid: lock file's send@0.19.2 does not satisfy send@1.2.1
+2026-12-15T12:51:48.141Z	npm error Invalid: lock file's serve-static@1.16.3 does not satisfy serve-static@2.2.1
+2026-12-15T12:51:48.141Z	npm error Invalid: lock file's type-is@1.6.18 does not satisfy type-is@2.1.0
+2026-12-15T12:51:48.141Z	npm error Invalid: lock file's negotiator@0.6.3 does not satisfy negotiator@1.1.0
+2026-12-15T12:51:48.142Z	npm error Invalid: lock file's iconv-lite@0.4.24 does not satisfy iconv-lite@0.7.3
+2026-12-15T12:51:48.142Z	npm error Invalid: lock file's raw-body@2.5.3 does not satisfy raw-body@3.0.2
+2026-12-15T12:51:48.142Z	npm error Missing: @nodelib/fs.stat@2.0.5 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: @nodelib/fs.walk@1.2.8 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: glob-parent@5.1.2 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: merge2@1.4.1 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: micromatch@4.0.8 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: @nodelib/fs.scandir@2.1.5 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: fastq@1.20.5 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: run-parallel@1.2.0 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: reusify@1.1.0 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: minimatch@11.0.13 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: minipass@7.1.3 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: path-scurry@3.0.3 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: duplexer@0.1.2 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: lie@3.3.0 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: pako@1.0.11 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: readable-stream@2.3.8 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: setimmediate@1.0.5 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: immediate@3.0.6 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: braces@3.0.3 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: picomatch@2.3.2 from lock file
+2026-12-15T12:51:48.142Z	npm error Missing: fill-range@7.1.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: to-regex-range@5.0.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Invalid: lock file's mime-db@1.52.0 does not satisfy mime-db@1.54.0
+2026-12-15T12:51:48.143Z	npm error Missing: obliterator@1.6.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/env@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/safe-image-optimization@0.0.5 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-darwin-arm64@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-darwin-x64@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-linux-arm64-gnu@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-linux-arm64-musl@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-linux-x64-gnu@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-linux-x64-musl@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-win32-arm64-msvc@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/swc-win32-x64-msvc@16.5.1 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @swc/helpers@0.5.24 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: postcss@8.5.23 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: sharp@0.35.6 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: styled-jsx@5.1.6 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/safe-image-optimization-darwin-arm64@0.0.5 from lock file
+2026-12-15T12:51:48.143Z	npm error Missing: @next/safe-image-optimization-darwin-x64@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-freebsd-wasm@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-linux-arm64-gnu@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-linux-arm64-musl@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-linux-riscv64-gnu@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-linux-x64-gnu@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-linux-x64-musl@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-webcontainers-wasm@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-win32-arm64-msvc@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: @next/safe-image-optimization-win32-x64-msvc@0.0.5 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: wrappy@1.0.2 from lock file
+2026-12-15T12:51:48.144Z	npm error Missing: lru-cache@11.6.0 from lock file
+2026-12-15T12:51:48.144Z	npm error Invalid: lock file's nanoid@3.3.12 does not satisfy nanoid@3.3.20
+2026-12-15T12:51:48.144Z	npm error Invalid: lock file's source-map-js@1.2.1 does not satisfy source-map-js@1.3.0
+2026-12-15T12:51:48.147Z	npm error Invalid: lock file's side-channel@1.1.0 does not satisfy side-channel@1.1.1
+2026-12-15T12:51:48.148Z	npm error Missing: core-util-is@1.0.3 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: isarray@1.0.0 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: process-nextick-args@2.0.1 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: safe-buffer@5.1.2 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: string_decoder@1.1.1 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: is-promise@4.0.0 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: path-to-regexp@8.4.2 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: queue-microtask@1.2.3 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: @img/colour@1.1.0 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: @img/sharp-darwin-arm64@0.35.6 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: @img/sharp-darwin-x64@0.35.6 from lock file
+2026-12-15T12:51:48.148Z	npm error Missing: @img/sharp-freebsd-wasm32@0.35.6 from lock file
+2026-12-15T12:51:48.149Z	npm error Missing: @img/sharp-libvips-darwin-arm64@1.3.5 from lock file
+2026-12-15T12:51:48.149Z	npm error Missing: @img/sharp-libvips-darwin-x64@1.3.5 from lock file
+2026-12-15T12:51:48.149Z	npm error Missing: @img/sharp-libvips-linux-arm@1.3.5 from lock file
+2026-12-15T12:51:48.149Z	npm error Missing: @img/sharp-libvips-linux-arm64@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-libvips-linux-ppc64@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-libvips-linux-riscv64@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-libvips-linux-s390x@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-libvips-linux-x64@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-libvips-linuxmusl-arm64@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-libvips-linuxmusl-x64@1.3.5 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linux-arm@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linux-arm64@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linux-ppc64@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linux-riscv64@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linux-s390x@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linux-x64@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linuxmusl-arm64@0.35.6 from lock file
+2026-12-15T12:51:48.156Z	npm error Missing: @img/sharp-linuxmusl-x64@0.35.6 from lock file
+2026-12-15T12:51:48.157Z	npm error Missing: @img/sharp-webcontainers-wasm32@0.35.6 from lock file
+2026-12-15T12:51:48.157Z	npm error Missing: @img/sharp-win32-arm64@0.35.6 from lock file
+2026-12-15T12:51:48.159Z	npm error Missing: @img/sharp-win32-ia32@0.35.6 from lock file
+2026-12-15T12:51:48.159Z	npm error Missing: @img/sharp-win32-x64@0.35.6 from lock file
+2026-12-15T12:51:48.159Z	npm error Missing: semver@7.8.6 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: @img/sharp-wasm32@0.35.6 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: @emnapi/runtime@1.11.3 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: safe-buffer@5.1.2 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: client-only@0.0.1 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: @jridgewell/source-map@0.3.11 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: commander@2.20.3 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: source-map-support@0.5.21 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: buffer-from@1.1.2 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: source-map@0.6.1 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: is-number@7.0.0 from lock file
+2026-12-15T12:51:48.160Z	npm error Invalid: lock file's media-typer@0.3.0 does not satisfy media-typer@1.1.1
+2026-12-15T12:51:48.160Z	npm error Missing: @cloudflare/kv-asset-handler@0.5.1 from lock file
+2026-12-15T12:51:48.160Z	npm error Missing: @cloudflare/unenv-preset@2.16.2 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: unenv@2.0.0-rc.24 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @cloudflare/workers-types@5.20261208.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @cloudflare/workers-utils@0.64.0 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @cspotcode/source-map-support@0.8.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @types/yargs@17.0.24 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: cloudflare@5.2.0 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: devtools-protocol@0.0.1182435 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: miniflare@5.20261208.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: undici@8.13.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: workerd@1.20261208.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: chalk@5.3.0 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: dotenv@16.3.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: undici@8.13.1 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @jridgewell/trace-mapping@0.3.9 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @types/yargs-parser@21.0.3 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @types/node@18.19.130 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: @types/node-fetch@2.6.13 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: abort-controller@3.0.0 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: agentkeepalive@4.6.0 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: form-data-encoder@1.7.2 from lock file
+2026-12-15T12:51:48.161Z	npm error Missing: formdata-node@4.4.1 from lock file
+2026-12-15T12:51:48.175Z	npm error Missing: node-fetch@2.7.0 from lock file
+2026-12-15T12:51:48.175Z	npm error Missing: form-data@4.0.7 from lock file
+2026-12-15T12:51:48.175Z	npm error Missing: event-target-shim@5.0.1 from lock file
+2026-12-15T12:51:48.175Z	npm error Missing: humanize-ms@1.2.1 from lock file
+2026-12-15T12:51:48.175Z	npm error Missing: asynckit@0.4.0 from lock file
+2026-12-15T12:51:48.175Z	npm error Missing: combined-stream@1.0.8 from lock file
+2026-12-15T12:51:48.175Z	npm error Invalid: lock file's hasown@2.0.3 does not satisfy hasown@2.0.4
+2026-12-15T12:51:48.176Z	npm error Missing: mime-types@2.1.35 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: delayed-stream@1.0.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: node-domexception@1.0.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: web-streams-polyfill@4.0.0-beta.3 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @types/ws@8.5.10 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: sharp@0.35.5 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: undici@8.13.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: ws@8.23.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: youch@4.1.0-beta.10 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: zod@4.6.6 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: whatwg-url@5.0.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: pathe@2.0.3 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: tr46@0.0.3 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: webidl-conversions@3.0.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @cloudflare/workerd-darwin-64@1.20261208.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @cloudflare/workerd-darwin-arm64@1.20261208.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @cloudflare/workerd-linux-64@1.20261208.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @cloudflare/workerd-linux-arm64@1.20261208.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @cloudflare/workerd-windows-64@1.20261208.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: signal-exit@4.1.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: yoctocolors@2.2.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @poppinss/colors@4.1.6 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @poppinss/dumper@0.6.5 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @speed-highlight/core@1.2.24 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: cookie@1.1.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: youch-core@0.3.3 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: kleur@4.1.5 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @sindresorhus/is@7.2.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: supports-color@10.2.2 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @poppinss/exception@1.2.3 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: error-stack-parser-es@1.0.5 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @smithy/util-buffer-from@2.2.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: @smithy/is-array-buffer@2.2.0 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: cliui@9.0.1 from lock file
+2026-12-15T12:51:48.176Z	npm error Missing: string-width@8.3.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: yargs-parser@22.0.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: string-width@7.2.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: strip-ansi@7.2.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: wrap-ansi@9.0.2 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: get-east-asian-width@1.7.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: ansi-regex@6.6.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: ansi-styles@6.2.3 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: string-width@7.2.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Invalid: lock file's enhanced-resolve@5.21.2 does not satisfy enhanced-resolve@5.27.3
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss@1.33.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: magic-string@1.5.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-android-arm64@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-darwin-arm64@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-darwin-x64@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-freebsd-x64@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-linux-arm-gnueabihf@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-linux-arm64-gnu@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-linux-arm64-musl@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-linux-x64-gnu@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-linux-x64-musl@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-wasm32-wasi@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-win32-arm64-msvc@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: @tailwindcss/oxide-win32-x64-msvc@4.3.5 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss-android-arm64@1.33.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss-darwin-arm64@1.33.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss-darwin-x64@1.33.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss-freebsd-x64@1.33.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss-linux-arm-gnueabihf@1.33.0 from lock file
+2026-12-15T12:51:48.177Z	npm error Missing: lightningcss-linux-arm64-gnu@1.33.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: lightningcss-linux-arm64-musl@1.33.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: lightningcss-linux-x64-gnu@1.33.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: lightningcss-linux-x64-musl@1.33.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: lightningcss-win32-arm64-msvc@1.33.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: lightningcss-win32-x64-msvc@1.33.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Invalid: lock file's @jridgewell/sourcemap-codec@1.5.5 does not satisfy @jridgewell/sourcemap-codec@1.6.0
+2026-12-15T12:51:48.184Z	npm error Missing: undici-types@5.26.5 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: mime-db@1.52.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: @isaacs/nonrecursive-glob-match@1.1.0 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: brace-expansion@5.1.4 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: balanced-match@4.0.4 from lock file
+2026-12-15T12:51:48.184Z	npm error Missing: @img/sharp-darwin-arm64@0.35.5 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-darwin-x64@0.35.5 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-freebsd-wasm32@0.35.5 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-darwin-arm64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-darwin-x64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linux-arm@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linux-arm64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linux-ppc64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linux-riscv64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linux-s390x@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linux-x64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linuxmusl-arm64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-libvips-linuxmusl-x64@1.3.4 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-linux-arm@0.35.5 from lock file
+2026-12-15T12:51:48.185Z	npm error Missing: @img/sharp-linux-arm64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-linux-ppc64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-linux-riscv64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-linux-s390x@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-linux-x64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-linuxmusl-arm64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-linuxmusl-x64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-webcontainers-wasm32@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-win32-arm64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-win32-ia32@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-win32-x64@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: semver@7.8.6 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: @img/sharp-wasm32@0.35.5 from lock file
+2026-12-15T12:51:48.186Z	npm error Missing: emoji-regex@10.6.0 from lock file
+2026-12-15T12:51:48.187Z	npm error
+2026-12-15T12:51:48.187Z	npm error Clean install a project
+2026-12-15T12:51:48.187Z	npm error
+2026-12-15T12:51:48.187Z	npm error Usage:
+2026-12-15T12:51:48.187Z	npm error npm ci
+2026-12-15T12:51:48.187Z	npm error
+2026-12-15T12:51:48.187Z	npm error Options:
+2026-12-15T12:51:48.187Z	npm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]
+2026-12-15T12:51:48.187Z	npm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]
+2026-12-15T12:51:48.187Z	npm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]
+2026-12-15T12:51:48.187Z	npm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]
+2026-12-15T12:51:48.187Z	npm error [--no-bin-links] [--no-fund] [--dry-run]
+2026-12-15T12:51:48.187Z	npm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]
+2026-12-15T12:51:48.188Z	npm error [-ws|--workspaces] [--include-workspace-root] [--install-links]
+2026-12-15T12:51:48.188Z	npm error
+2026-12-15T12:51:48.188Z	npm error aliases: clean-install, ic, install-clean, isntall-clean
+2026-12-15T12:51:48.188Z	npm error
+2026-12-15T12:51:48.188Z	npm error Run "npm help ci" for more info
+2026-12-15T12:51:48.198Z	npm error A complete log of this run can be found in: /opt/buildhome/.npm/_logs/2026-12-15T12_51_18_894Z-debug-0.log
+2026-12-15T12:51:48.241Z	Failed: error occurred while installing tools or dependencies
