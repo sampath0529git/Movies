@@ -35,6 +35,7 @@ import {
   SupabaseDiagnostics,
   supabaseProjectHost,
   isUsingCustomSupabaseEnv,
+  getActiveAuthBearerToken,
 } from '../../supabase';
 import { TelegramIcon, DiscordIcon, FacebookIcon } from '../SocialAlertLinks';
 import {
@@ -137,6 +138,7 @@ export default function AdminSettings() {
   const [aiApiKeys, setAiApiKeys] = useState('');
   const [aiModel, setAiModel] = useState('gemini-2.5-flash');
   const [tmdbApiKey, setTmdbApiKey] = useState('');
+  const [serverHasTmdbKey, setServerHasTmdbKey] = useState<boolean | null>(null);
 
   const { settings, loading: settingsLoading, refresh: refreshSettings } = useSiteSettings();
   const [adDirectLink, setAdDirectLink] = useState('');
@@ -242,6 +244,34 @@ export default function AdminSettings() {
       setTmdbApiKey(tmdbKey);
     }
 
+    (async () => {
+      try {
+        const res = await fetch('/api/settings', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const hasServerKey = Boolean(data?.hasTmdbApiKey);
+        setServerHasTmdbKey(hasServerKey);
+        if (!hasServerKey && tmdbKey?.trim()) {
+          const token = await getActiveAuthBearerToken();
+          if (token) {
+            const syncRes = await fetch('/api/settings', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ tmdbApiKey: tmdbKey.trim() }),
+            });
+            if (syncRes.ok) {
+              setServerHasTmdbKey(true);
+            }
+          }
+        }
+      } catch {
+        // Ignore background status check errors
+      }
+    })();
+
     setAlertConfig(getStoredAlertConfig());
   }, []);
 
@@ -259,13 +289,49 @@ export default function AdminSettings() {
     toast.success('AI API Keys & Model saved successfully!');
   };
 
-  const handleSaveTmdbToken = () => {
-    if (!tmdbApiKey.trim()) {
+  const handleSaveTmdbToken = async () => {
+    const trimmed = tmdbApiKey.trim();
+    if (!trimmed) {
       localStorage.removeItem('tmdbApiKey');
+      try {
+        const token = await getActiveAuthBearerToken();
+        if (token) {
+          const res = await fetch('/api/settings', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ tmdbApiKey: '' }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setServerHasTmdbKey(Boolean(data?.hasTmdbApiKey));
+          }
+        }
+      } catch {}
       toast.success('TMDB API Key removed.');
       return;
     }
-    localStorage.setItem('tmdbApiKey', tmdbApiKey.trim());
+
+    localStorage.setItem('tmdbApiKey', trimmed);
+    try {
+      const token = await getActiveAuthBearerToken();
+      if (token) {
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ tmdbApiKey: trimmed }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setServerHasTmdbKey(Boolean(data?.hasTmdbApiKey));
+        }
+      }
+    } catch {}
     toast.success('TMDB API Key saved successfully!');
   };
 
@@ -514,7 +580,16 @@ export default function AdminSettings() {
               >
                 TMDB Developers
               </a>
-              .
+              .{' '}
+              {serverHasTmdbKey === true ? (
+                <span className="text-emerald-400 font-semibold">
+                  Server cast-photo lookup active.
+                </span>
+              ) : serverHasTmdbKey === false ? (
+                <span className="text-amber-400">
+                  Save your key here or set TMDB_API_KEY in environment variables for TMDB cast photos.
+                </span>
+              ) : null}
             </p>
           </div>
         </div>

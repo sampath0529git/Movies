@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowLeft, Film, Tv, Clapperboard, User } from 'lucide-react';
 import { MediaItem } from '../types';
 import {
@@ -15,7 +14,7 @@ import {
 import MovieCard from '../components/MovieCard';
 import Pagination from '../components/Pagination';
 import SEO from '../components/SEO';
-import { isOptimizableImageSrc } from '../utils/image';
+import ResilientImage from '../components/ResilientImage';
 
 interface ActorViewProps {
   onSelectMedia: (item: MediaItem) => void;
@@ -104,20 +103,36 @@ export default function ActorView({ onSelectMedia, customMedia = [] }: ActorView
     return decodedName || 'Actor';
   }, [actorItems, decodedName]);
 
-  const [primaryError, setPrimaryError] = useState(false);
-  const [fallbackError, setFallbackError] = useState(false);
+  const primaryCredit = actorItems[0];
+  const primaryTmdbId = String(primaryCredit?.tmdbId || '').trim();
+  const primaryMediaType = primaryCredit?.type || '';
+  const primaryTitle = String(primaryCredit?.title || '').trim();
+  const primaryYear = String(primaryCredit?.year || '').trim();
 
   // Fetch actor portrait via server API (same source as CastMember)
   useEffect(() => {
     let mounted = true;
     if (!displayName) return;
-    setActorImage(null);
-    setPrimaryError(false);
-    setFallbackError(false);
 
     const fetchPortrait = async () => {
       try {
-        const res = await fetch(`/api/actor-photo?name=${encodeURIComponent(displayName)}&size=large`);
+        const qs = new URLSearchParams({
+          name: displayName,
+          size: 'large',
+        });
+        if (primaryTmdbId) qs.set('tmdbId', primaryTmdbId);
+        if (primaryMediaType) qs.set('type', primaryMediaType);
+        if (primaryTitle) qs.set('title', primaryTitle);
+        if (primaryYear) qs.set('year', primaryYear);
+
+        let localKey = '';
+        try {
+          localKey = (window.localStorage.getItem('tmdbApiKey') || '').trim();
+        } catch {}
+
+        const res = await fetch(`/api/actor-photo?${qs.toString()}`, {
+          headers: localKey ? { 'x-tmdb-api-key': localKey } : undefined,
+        });
         if (!res.ok) return;
         const data = await res.json();
         if (mounted && typeof data?.imageUrl === 'string' && data.imageUrl) {
@@ -130,7 +145,7 @@ export default function ActorView({ onSelectMedia, customMedia = [] }: ActorView
     return () => {
       mounted = false;
     };
-  }, [displayName]);
+  }, [displayName, primaryTmdbId, primaryMediaType, primaryTitle, primaryYear]);
 
   const movieCount = useMemo(
     () => actorItems.filter((m) => m.type === 'MOVIE').length,
@@ -177,7 +192,6 @@ export default function ActorView({ onSelectMedia, customMedia = [] }: ActorView
   };
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&size=256&background=222222&color=ffffff&format=png`;
-  const portraitSrc = !primaryError && actorImage ? actorImage : !fallbackError ? fallbackAvatar : '';
 
   return (
     <div className="p-6 md:p-10 max-w-[1600px] mx-auto w-full flex-grow animate-in fade-in duration-300">
@@ -198,26 +212,17 @@ export default function ActorView({ onSelectMedia, customMedia = [] }: ActorView
       {/* Actor Header Card */}
       <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl p-6 md:p-8 mb-8 flex flex-col sm:flex-row items-center sm:items-start gap-6">
         <div className="relative w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden bg-[#111111] border-2 border-[#2a2a2a] shrink-0 shadow-xl flex items-center justify-center">
-          {portraitSrc && isOptimizableImageSrc(portraitSrc) ? (
-            <Image
-              src={portraitSrc}
-              alt={displayName}
-              fill
-              priority
-              sizes="(max-width: 768px) 112px, 128px"
-              referrerPolicy="no-referrer"
-              className="object-cover"
-              onError={() => {
-                if (!primaryError && actorImage) {
-                  setPrimaryError(true);
-                } else {
-                  setFallbackError(true);
-                }
-              }}
-            />
-          ) : (
-            <User className="w-12 h-12 text-gray-500" />
-          )}
+          <ResilientImage
+            src={actorImage || fallbackAvatar}
+            fallbackSrc={fallbackAvatar}
+            alt={displayName}
+            fill
+            priority
+            sizes="(max-width: 768px) 112px, 128px"
+            referrerPolicy="no-referrer"
+            className="object-cover"
+            fallbackNode={<User className="w-12 h-12 text-gray-500" />}
+          />
         </div>
 
         <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-3 flex-grow">

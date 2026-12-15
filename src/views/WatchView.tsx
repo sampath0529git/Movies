@@ -13,10 +13,10 @@ import {
   Search,
   SkipForward,
   X,
+  Film,
 } from "lucide-react";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { saveReport, useSiteSettings, getMediaById, getMediaBySlug, type SiteSettings } from "../supabase";
 import { useOptionalAppContext } from "../components/MediaContext";
 import VideoPlayerErrorBoundary from "../components/VideoPlayerErrorBoundary";
@@ -26,7 +26,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import SocialAlertLinks from "../components/SocialAlertLinks";
-import { optimizeImageUrl, isOptimizableImageSrc } from "../utils/image";
+import { optimizeImageUrl } from "../utils/image";
+import ResilientImage from "../components/ResilientImage";
 
 const CustomVideoPlayer = dynamic(() => import("../components/CustomVideoPlayer"), {
   ssr: false,
@@ -982,18 +983,26 @@ export default function WatchView({
               </>
             ) : (
               <>
-                {isOptimizableImageSrc(playerBackdropSrc) && (
-                  <Image
-                    src={playerBackdropSrc}
-                    alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Backdrop`}
-                    fill
-                    priority
-                    loading="eager"
-                    sizes="(max-width: 768px) 100vw, 1152px"
-                    referrerPolicy="no-referrer"
-                    className="object-cover opacity-45"
-                  />
-                )}
+                <ResilientImage
+                  src={playerBackdropSrc}
+                  fallbackSrc={detailsPosterSrc}
+                  alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Backdrop`}
+                  fill
+                  priority
+                  loading="eager"
+                  sizes="(max-width: 768px) 100vw, 1152px"
+                  referrerPolicy="no-referrer"
+                  className="object-cover opacity-45"
+                  tmdbFallback={{
+                    tmdbId: item.tmdbId,
+                    title: item.title,
+                    year: item.year,
+                    mediaType: item.type,
+                    kind: "backdrop",
+                    variant: "hero",
+                  }}
+                  fallbackNode={<div className="w-full h-full bg-[#111111]" />}
+                />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/45"></div>
 
               <div className="relative z-10 flex flex-col items-center gap-3 sm:gap-6 px-4">
@@ -1142,17 +1151,30 @@ export default function WatchView({
         {/* Unified Details Hero Card */}
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4 sm:p-6 md:p-8 flex flex-col md:flex-row gap-6 sm:gap-8 mb-8">
           <div className="w-36 sm:w-56 aspect-[2/3] shrink-0 relative rounded-lg overflow-hidden shadow-lg shadow-black/50 mx-auto md:mx-0 bg-[#141414]">
-            {isOptimizableImageSrc(detailsPosterSrc) && (
-              <Image
-                src={detailsPosterSrc}
-                alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
-                fill
-                sizes="(max-width: 640px) 144px, 224px"
-                referrerPolicy="no-referrer"
-                loading="lazy"
-                className="object-cover rounded-lg"
-              />
-            )}
+            <ResilientImage
+              src={detailsPosterSrc}
+              fallbackSrc={playerBackdropSrc}
+              alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
+              fill
+              sizes="(max-width: 640px) 144px, 224px"
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              className="object-cover rounded-lg"
+              tmdbFallback={{
+                tmdbId: item.tmdbId,
+                title: item.title,
+                year: item.year,
+                mediaType: item.type,
+                kind: "poster",
+                variant: "poster",
+              }}
+              fallbackNode={
+                <div className="w-full h-full bg-[#141414] flex flex-col items-center justify-center p-4 text-center gap-2">
+                  <Film className="w-8 h-8 text-gray-600" aria-hidden="true" />
+                  <span className="text-xs font-semibold text-gray-400 line-clamp-2">{item.title}</span>
+                </div>
+              }
+            />
           </div>
           <div className="flex flex-col max-w-3xl w-full">
             <div className="flex items-center gap-3 sm:gap-4 mb-2 flex-wrap">
@@ -1331,7 +1353,14 @@ export default function WatchView({
             <h2 className="text-white font-bold text-xl mb-6">Cast</h2>
             <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
               {item.cast.map((actor, i) => (
-                <CastMember key={i} name={actor} tmdbId={item.tmdbId} mediaType={item.type} />
+                <CastMember
+                  key={`${item.id}-${actor}-${i}`}
+                  name={actor}
+                  tmdbId={item.tmdbId}
+                  mediaType={item.type}
+                  title={item.title}
+                  year={item.year}
+                />
               ))}
             </div>
           </div>
@@ -1533,25 +1562,19 @@ export default function WatchView({
                         >
                           {/* 16:9 Thumbnail Preview */}
                           <div className="aspect-video w-full relative overflow-hidden bg-[#101014] shrink-0">
-                            {thumbUrl && isOptimizableImageSrc(thumbUrl) ? (
-                              <Image
-                                src={thumbUrl}
-                                alt={`${item.title} ${seasonLabel}${epCodeLabel} - ${ep.title || `Episode ${ep.episodeNumber}`}`}
-                                fill
-                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                                referrerPolicy="no-referrer"
-                                className="object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            ) : thumbUrl ? (
-                              <img
-                                src={thumbUrl}
-                                alt={`${item.title} ${seasonLabel}${epCodeLabel} - ${ep.title || `Episode ${ep.episodeNumber}`}`}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-gradient-to-br from-[#202028] via-[#15151b] to-[#0d0d10]" />
-                            )}
+                            <ResilientImage
+                              src={thumbUrl}
+                              fallbackSrc={playerBackdropSrc || detailsPosterSrc}
+                              alt={`${item.title} ${seasonLabel}${epCodeLabel} - ${ep.title || `Episode ${ep.episodeNumber}`}`}
+                              fill
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              referrerPolicy="no-referrer"
+                              loading="lazy"
+                              className="object-cover transition-transform duration-300 group-hover:scale-105"
+                              fallbackNode={
+                                <div className="w-full h-full bg-gradient-to-br from-[#202028] via-[#15151b] to-[#0d0d10]" />
+                              }
+                            />
 
                             {/* Contrast Scrim */}
                             <div className="absolute inset-0 bg-gradient-to-t from-[#141418] via-black/35 to-black/25 pointer-events-none" />

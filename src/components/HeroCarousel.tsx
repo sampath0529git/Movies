@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback } from "react";
-import Image from "next/image";
 import { MediaItem } from "../types";
 import { useAppContext } from "./MediaContext";
-import { optimizeImageUrl, isOptimizableImageSrc } from "../utils/image";
+import { optimizeImageUrl } from "../utils/image";
+import ResilientImage from "./ResilientImage";
 
 interface HeroCarouselProps {
   items: (MediaItem & { heroUrl?: string })[];
@@ -47,7 +47,7 @@ export default function HeroCarousel({
         if (!shouldRenderSlide) return null;
 
         const heroSrc = optimizeImageUrl(item.heroUrl || item.bannerUrl || item.imageUrl, "hero");
-        const canOptimize = isOptimizableImageSrc(heroSrc);
+        const fallbackSrc = optimizeImageUrl(item.imageUrl, "hero");
         return (
           <div
             key={item.id}
@@ -59,19 +59,26 @@ export default function HeroCarousel({
             <div
               className={`relative w-full h-full transition-transform duration-700 ease-out ${isActive ? "scale-100 group-hover:scale-105" : "scale-100"}`}
             >
-              {canOptimize && (
-                <Image
-                  src={heroSrc}
-                  alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  referrerPolicy="no-referrer"
-                  priority={index === 0}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                  className="object-cover opacity-70 group-hover:opacity-90 transition-opacity duration-500 lg:object-[center_20%]"
-                />
-              )}
+              <ResilientImage
+                src={heroSrc}
+                fallbackSrc={fallbackSrc}
+                alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                referrerPolicy="no-referrer"
+                priority={index === 0}
+                loading={index === 0 ? "eager" : "lazy"}
+                decoding="async"
+                className="object-cover opacity-70 group-hover:opacity-90 transition-opacity duration-500 lg:object-[center_20%]"
+                tmdbFallback={{
+                  tmdbId: item.tmdbId,
+                  title: item.title,
+                  year: item.year,
+                  mediaType: item.type,
+                  kind: "backdrop",
+                  variant: "hero",
+                }}
+              />
             </div>
 
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>

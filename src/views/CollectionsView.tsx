@@ -2,12 +2,12 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useCollectionsData, useMediaData } from '../supabase';
 import { MovieCollection, MediaItem } from '../types';
 import { Layers, Sparkles, Film, Search, ArrowRight, Star, Clapperboard, ChevronRight } from 'lucide-react';
 import SEO from '../components/SEO';
-import { isOptimizableImageSrc, optimizeImageUrl } from '../utils/image';
+import { optimizeImageUrl } from '../utils/image';
+import ResilientImage from '../components/ResilientImage';
 
 interface CollectionsViewProps {
   onSelectMedia?: (item: MediaItem) => void;
@@ -140,17 +140,21 @@ export default function CollectionsView({ onSelectMedia }: CollectionsViewProps)
                   >
                     {/* Backdrop Image Banner */}
                     <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1f1f23]">
-                      {isOptimizableImageSrc(optimizeImageUrl(col.bannerImage || col.coverImage, 'hero')) && (
-                        <Image
-                          src={optimizeImageUrl(col.bannerImage || col.coverImage, 'hero')}
-                          alt={col.title}
-                          fill
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-                          referrerPolicy="no-referrer"
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                        />
-                      )}
+                      <ResilientImage
+                        src={optimizeImageUrl(col.bannerImage || col.coverImage, 'hero')}
+                        fallbackSrc={optimizeImageUrl(col.coverImage, 'hero')}
+                        alt={col.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+                        referrerPolicy="no-referrer"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                        fallbackNode={
+                          <div className="w-full h-full bg-[#1a1a1d] flex items-center justify-center">
+                            <Layers className="w-8 h-8 text-gray-600" aria-hidden="true" />
+                          </div>
+                        }
+                      />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#161618] via-[#161618]/40 to-transparent" />
                       
                       <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -215,17 +219,21 @@ export default function CollectionsView({ onSelectMedia }: CollectionsViewProps)
                     className="group flex flex-col rounded-2xl overflow-hidden bg-[#161618] border border-white/10 hover:border-red-500/40 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
                   >
                     <div className="relative aspect-[16/10] overflow-hidden bg-[#1f1f23]">
-                      {isOptimizableImageSrc(optimizeImageUrl(col.coverImage || col.bannerImage, 'hero')) && (
-                        <Image
-                          src={optimizeImageUrl(col.coverImage || col.bannerImage, 'hero')}
-                          alt={col.title}
-                          fill
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
-                          referrerPolicy="no-referrer"
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                        />
-                      )}
+                      <ResilientImage
+                        src={optimizeImageUrl(col.coverImage || col.bannerImage, 'hero')}
+                        fallbackSrc={optimizeImageUrl(col.bannerImage, 'hero')}
+                        alt={col.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+                        referrerPolicy="no-referrer"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                        fallbackNode={
+                          <div className="w-full h-full bg-[#1a1a1d] flex items-center justify-center">
+                            <Layers className="w-7 h-7 text-gray-600" aria-hidden="true" />
+                          </div>
+                        }
+                      />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#161618] via-transparent to-transparent" />
                       
                       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">

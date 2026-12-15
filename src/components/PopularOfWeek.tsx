@@ -2,11 +2,11 @@
 
 import { MediaItem } from "../types";
 import Link from "next/link";
-import Image from "next/image";
-import { Star } from "lucide-react";
+import { Star, Film } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppContext } from "./MediaContext";
-import { optimizeImageUrl, isOptimizableImageSrc } from "../utils/image";
+import { optimizeImageUrl } from "../utils/image";
+import ResilientImage from "./ResilientImage";
 
 interface PopularOfWeekProps {
   items: MediaItem[];
@@ -36,7 +36,6 @@ export default function PopularOfWeek({ items }: PopularOfWeekProps) {
             ? `/tv/${item.slug || item.id}`
             : `/movie/${item.slug || item.id}`;
           const optimizedSrc = optimizeImageUrl(item.imageUrl, "poster");
-          const canOptimize = isOptimizableImageSrc(optimizedSrc);
 
           return (
             <Link
@@ -65,19 +64,28 @@ export default function PopularOfWeek({ items }: PopularOfWeekProps) {
               
               {/* Poster */}
               <div className="relative w-[100px] md:w-[120px] aspect-[2/3] rounded-lg overflow-hidden flex-shrink-0 shadow-[0_0_15px_rgba(0,0,0,0.5)] z-10 bg-[#1a1a1a]">
-                {canOptimize ? (
-                  <Image
-                    src={optimizedSrc}
-                    alt={item.title}
-                    fill
-                    sizes="120px"
-                    referrerPolicy="no-referrer"
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-[#1a1a1a]" />
-                )}
+                <ResilientImage
+                  src={optimizedSrc}
+                  alt={item.title}
+                  fill
+                  sizes="120px"
+                  referrerPolicy="no-referrer"
+                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                  tmdbFallback={{
+                    tmdbId: item.tmdbId,
+                    title: item.title,
+                    year: item.year,
+                    mediaType: item.type,
+                    kind: "poster",
+                    variant: "thumb",
+                  }}
+                  fallbackNode={
+                    <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center p-2 text-center">
+                      <Film className="w-6 h-6 text-gray-600" aria-hidden="true" />
+                    </div>
+                  }
+                />
               </div>
               
               {/* Details */}

@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, memo, useRef, useCallback } from "react";
-import { Star, Plus, Check, Heart } from "lucide-react";
+import { Star, Plus, Check, Heart, Film } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { MediaItem } from "../types";
 import { useAppContext } from "./MediaContext";
-import { optimizeImageUrl, isOptimizableImageSrc } from "../utils/image";
+import { optimizeImageUrl } from "../utils/image";
 import Link from "next/link";
-import Image from "next/image";
+import ResilientImage from "./ResilientImage";
 import { useRouter } from "next/navigation";
 
 interface MovieCardProps {
@@ -77,7 +77,7 @@ function MovieCardBase({ item, onClick, priority = false, isDuplicate = false }:
 
   const urlPath = `/${item.type.toLowerCase() === 'movie' ? 'movie' : 'tv'}/${item.slug || item.id}`;
   const optimizedSrc = optimizeImageUrl(item.imageUrl, "poster");
-  const canUseNextImage = isOptimizableImageSrc(optimizedSrc);
+  const fallbackBannerSrc = optimizeImageUrl(item.bannerUrl, "poster");
 
   const handlePrefetch = useCallback(() => {
     if (hasPrefetchedRef.current || isDuplicate) return;
@@ -108,21 +108,34 @@ function MovieCardBase({ item, onClick, priority = false, isDuplicate = false }:
       }}
     >
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-[#222222] shadow-[0_4px_10px_rgba(0,0,0,0.5)] border-2 border-transparent group-hover:border-[#2a2a2a]/60">
-        {canUseNextImage ? (
-          <Image
-            src={optimizedSrc}
-            alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
-            fill
-            sizes="(max-width: 640px) 46vw, (max-width: 1024px) 17vw, 13vw"
-            referrerPolicy="no-referrer"
-            priority={priority}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          />
-        ) : (
-          <div className="w-full h-full bg-[#1a1a1a]" />
-        )}
+        <ResilientImage
+          src={optimizedSrc}
+          fallbackSrc={fallbackBannerSrc}
+          alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
+          fill
+          sizes="(max-width: 640px) 46vw, (max-width: 1024px) 17vw, 13vw"
+          referrerPolicy="no-referrer"
+          priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          tmdbFallback={{
+            tmdbId: item.tmdbId,
+            title: item.title,
+            year: item.year,
+            mediaType: item.type,
+            kind: "poster",
+            variant: "poster",
+          }}
+          fallbackNode={
+            <div className="w-full h-full bg-gradient-to-br from-[#232329] via-[#17171c] to-[#101014] flex flex-col items-center justify-center p-3 text-center">
+              <Film className="w-7 h-7 text-gray-600 mb-2" aria-hidden="true" />
+              <span className="text-[11px] font-bold text-gray-400 line-clamp-3 leading-snug">
+                {item.title}
+              </span>
+            </div>
+          }
+        />
         
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 

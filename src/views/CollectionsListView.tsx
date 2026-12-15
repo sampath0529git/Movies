@@ -2,13 +2,13 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Layers, Film, Search, Sparkles, ChevronRight, Play } from 'lucide-react';
 import { MediaItem, MediaCollection } from '../types';
 import { useCollections } from '../services/collections';
 import Pagination from '../components/Pagination';
 import SEO from '../components/SEO';
-import { isOptimizableImageSrc, optimizeImageUrl } from '../utils/image';
+import { optimizeImageUrl } from '../utils/image';
+import ResilientImage from '../components/ResilientImage';
 
 interface CollectionsListViewProps {
   onSelectMedia: (item: MediaItem) => void;
@@ -126,17 +126,17 @@ export default function CollectionsListView({ onSelectMedia, customMedia = [] }:
       {featuredCollection && selectedCategory === 'All' && !searchQuery.trim() && (
         <div className="relative rounded-3xl overflow-hidden mb-12 border border-white/10 shadow-2xl group">
           <div className="absolute inset-0 z-0">
-            {isOptimizableImageSrc(optimizeImageUrl(featuredCollection.backdropUrl || featuredCollection.posterUrl, 'hero')) && (
-              <Image
-                src={optimizeImageUrl(featuredCollection.backdropUrl || featuredCollection.posterUrl, 'hero')}
-                alt={featuredCollection.title}
-                fill
-                priority
-                sizes="(max-width: 1280px) 100vw, 1280px"
-                referrerPolicy="no-referrer"
-                className="object-cover group-hover:scale-105 transition-transform duration-700 brightness-[0.4]"
-              />
-            )}
+            <ResilientImage
+              src={optimizeImageUrl(featuredCollection.backdropUrl || featuredCollection.posterUrl, 'hero')}
+              fallbackSrc={optimizeImageUrl(featuredCollection.posterUrl, 'hero')}
+              alt={featuredCollection.title}
+              fill
+              priority
+              sizes="(max-width: 1280px) 100vw, 1280px"
+              referrerPolicy="no-referrer"
+              className="object-cover group-hover:scale-105 transition-transform duration-700 brightness-[0.4]"
+              fallbackNode={<div className="w-full h-full bg-[#18181b]" />}
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/70 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#111111] via-[#111111]/60 to-transparent" />
           </div>
@@ -211,17 +211,21 @@ export default function CollectionsListView({ onSelectMedia, customMedia = [] }:
                 >
                   {/* Backdrop Cover */}
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#222222]">
-                    {isOptimizableImageSrc(coverSrc) && (
-                      <Image
-                        src={coverSrc}
-                        alt={col.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    )}
+                    <ResilientImage
+                      src={coverSrc}
+                      fallbackSrc={optimizeImageUrl(col.posterUrl, 'hero')}
+                      alt={col.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      fallbackNode={
+                        <div className="w-full h-full bg-[#1a1a1d] flex items-center justify-center">
+                          <Layers className="w-8 h-8 text-gray-600" aria-hidden="true" />
+                        </div>
+                      }
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#161618] via-[#161618]/30 to-transparent" />
 
                     {col.category && (
@@ -270,17 +274,28 @@ export default function CollectionsListView({ onSelectMedia, customMedia = [] }:
                                 key={m.id}
                                 className="relative w-12 h-16 rounded-md overflow-hidden bg-[#222222] shrink-0 border border-white/5"
                               >
-                                {isOptimizableImageSrc(thumbSrc) && (
-                                  <Image
-                                    src={thumbSrc}
-                                    alt={m.title}
-                                    fill
-                                    sizes="48px"
-                                    referrerPolicy="no-referrer"
-                                    loading="lazy"
-                                    className="object-cover"
-                                  />
-                                )}
+                                <ResilientImage
+                                  src={thumbSrc}
+                                  alt={m.title}
+                                  fill
+                                  sizes="48px"
+                                  referrerPolicy="no-referrer"
+                                  loading="lazy"
+                                  className="object-cover"
+                                  tmdbFallback={{
+                                    tmdbId: m.tmdbId,
+                                    title: m.title,
+                                    year: m.year,
+                                    mediaType: m.type,
+                                    kind: 'poster',
+                                    variant: 'thumb',
+                                  }}
+                                  fallbackNode={
+                                    <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center">
+                                      <Film className="w-3.5 h-3.5 text-gray-600" aria-hidden="true" />
+                                    </div>
+                                  }
+                                />
                               </div>
                             );
                           })}

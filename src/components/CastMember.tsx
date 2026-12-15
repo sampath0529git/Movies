@@ -2,13 +2,14 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { isOptimizableImageSrc } from '../utils/image';
+import ResilientImage from './ResilientImage';
 
 interface CastMemberProps {
   name: string;
   tmdbId?: string;
   mediaType?: 'MOVIE' | 'TV';
+  title?: string;
+  year?: string;
 }
 
 const castImageCache = new Map<string, string | null>();
@@ -24,13 +25,49 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function getLocalTmdbKey(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return (window.localStorage.getItem('tmdbApiKey') || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function buildCacheKey(
+  cleanName: string,
+  cleanTmdb: string,
+  mediaType?: 'MOVIE' | 'TV',
+  cleanTitle?: string,
+  cleanYear?: string
+): string {
+  const context = cleanTmdb
+    ? `${mediaType || 'MOVIE'}:${cleanTmdb}:`
+    : cleanTitle
+      ? `${mediaType || 'MOVIE'}:t:${cleanTitle.toLowerCase()}:${cleanYear || ''}:`
+      : '';
+  return `${context}${cleanName.toLowerCase()}`;
+}
+
 async function fetchActorPhoto(
   cleanName: string,
   tmdbId?: string,
-  mediaType?: 'MOVIE' | 'TV'
+  mediaType?: 'MOVIE' | 'TV',
+  title?: string,
+  year?: string
 ): Promise<string | null> {
   const cleanTmdb = String(tmdbId || '').trim();
-  const key = `${cleanTmdb ? `${mediaType || 'MOVIE'}:${cleanTmdb}:` : ''}${cleanName.toLowerCase()}`;
+  const cleanTitle = String(title || '').trim();
+  const cleanYear = String(year || '').trim();
+  const localKey = getLocalTmdbKey();
+  const key = `${localKey ? 'lk:' : ''}${buildCacheKey(
+    cleanName,
+    cleanTmdb,
+    mediaType,
+    cleanTitle,
+    cleanYear
+  )}`;
+
   if (castImageCache.has(key)) {
     return castImageCache.get(key) ?? null;
   }
@@ -43,19 +80,30 @@ async function fetchActorPhoto(
       const params = new URLSearchParams({ name: cleanName });
       if (cleanTmdb) {
         params.set('tmdbId', cleanTmdb);
-        if (mediaType) params.set('type', mediaType);
       }
-      const res = await fetch(`/api/actor-photo?${params.toString()}`);
+      if (mediaType) {
+        params.set('type', mediaType);
+      }
+      if (cleanTitle) {
+        params.set('title', cleanTitle);
+      }
+      if (cleanYear) {
+        params.set('year', cleanYear);
+      }
+
+      const headers: HeadersInit = localKey ? { 'x-tmdb-api-key': localKey } : {};
+      const res = await fetch(`/api/actor-photo?${params.toString()}`, { headers });
       if (res.ok) {
         const data = await res.json();
         const url = typeof data?.imageUrl === 'string' && data.imageUrl ? data.imageUrl : null;
-        castImageCache.set(key, url);
+        if (url || data?.tmdbConfigured) {
+          castImageCache.set(key, url);
+        }
         return url;
       }
     } catch {
-      // Ignore network errors silently
+      // Ignore transient network errors without caching null permanently
     }
-    castImageCache.set(key, null);
     return null;
   })().finally(() => {
     inFlightRequests.delete(key);
@@ -65,26 +113,29 @@ async function fetchActorPhoto(
   return promise;
 }
 
-export default function CastMember({ name, tmdbId, mediaType }: CastMemberProps) {
+export default function CastMember({
+  name,
+  tmdbId,
+  mediaType,
+  title,
+  year,
+}: CastMemberProps) {
   const cleanName = String(name || '').trim();
   const cleanTmdb = String(tmdbId || '').trim();
-  const cacheKey = `${cleanTmdb ? `${mediaType || 'MOVIE'}:${cleanTmdb}:` : ''}${cleanName.toLowerCase()}`;
-  const hasCachedResult = castImageCache.has(cacheKey);
+  const cleanTitle = String(title || '').trim();
+  const cleanYear = String(year || '').trim();
+  const cacheKey = buildCacheKey(cleanName, cleanTmdb, mediaType, cleanTitle, cleanYear);
 
-  const [imageUrl, setImageUrl] = useState<string | null>(() =>
-    hasCachedResult ? (castImageCache.get(cacheKey) ?? null) : null
-  );
-  const [resolved, setResolved] = useState<boolean>(hasCachedResult);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [resolved, setResolved] = useState<boolean>(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [primaryFailed, setPrimaryFailed] = useState(false);
-  const [fallbackFailed, setFallbackFailed] = useState(false);
   const containerRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
-    setPrimaryFailed(false);
-    setFallbackFailed(false);
-    if (castImageCache.has(cacheKey)) {
-      setImageUrl(castImageCache.get(cacheKey) ?? null);
+    const localPrefix = getLocalTmdbKey() ? 'lk:' : '';
+    const fullKey = `${localPrefix}${cacheKey}`;
+    if (castImageCache.has(fullKey)) {
+      setImageUrl(castImageCache.get(fullKey) ?? null);
       setResolved(true);
     } else {
       setImageUrl(null);
@@ -118,7 +169,7 @@ export default function CastMember({ name, tmdbId, mediaType }: CastMemberProps)
     if (!isVisible || resolved || !cleanName) return;
     let mounted = true;
 
-    fetchActorPhoto(cleanName, cleanTmdb, mediaType).then((url) => {
+    fetchActorPhoto(cleanName, cleanTmdb, mediaType, cleanTitle, cleanYear).then((url) => {
       if (mounted) {
         setImageUrl(url);
         setResolved(true);
@@ -128,11 +179,10 @@ export default function CastMember({ name, tmdbId, mediaType }: CastMemberProps)
     return () => {
       mounted = false;
     };
-  }, [cleanName, cleanTmdb, mediaType, isVisible, resolved]);
+  }, [cleanName, cleanTmdb, mediaType, cleanTitle, cleanYear, isVisible, resolved]);
 
   const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=1f1f1f&color=ffffff&size=128&format=png`;
   const actorHref = `/actor/${encodeURIComponent(cleanName)}`;
-  const activeSrc = !primaryFailed && imageUrl ? imageUrl : !fallbackFailed ? fallbackUrl : '';
 
   return (
     <Link
@@ -146,28 +196,22 @@ export default function CastMember({ name, tmdbId, mediaType }: CastMemberProps)
           <span className="text-sm font-bold text-gray-400 select-none animate-pulse">
             {getInitials(cleanName)}
           </span>
-        ) : activeSrc && isOptimizableImageSrc(activeSrc) ? (
-          <Image
-            src={activeSrc}
+        ) : (
+          <ResilientImage
+            src={imageUrl}
+            fallbackSrc={fallbackUrl}
             alt={cleanName}
             width={80}
             height={80}
             sizes="80px"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
-            onError={() => {
-              if (!primaryFailed && imageUrl) {
-                setPrimaryFailed(true);
-              } else {
-                setFallbackFailed(true);
-              }
-            }}
+            fallbackNode={
+              <span className="text-sm font-bold text-gray-300 select-none">
+                {getInitials(cleanName)}
+              </span>
+            }
           />
-        ) : (
-          <span className="text-sm font-bold text-gray-300 select-none">
-            {getInitials(cleanName)}
-          </span>
         )}
       </div>
       <span className="text-xs font-bold text-white group-hover:text-red-500 transition-colors text-center max-w-[80px] line-clamp-2">

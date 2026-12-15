@@ -4,12 +4,12 @@ import { ViewState, MediaItem } from '../types';
 import { Search, Star, TrendingUp, Film, Tv, Sparkles, ArrowUpLeft, ArrowRight, X, Home } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import MovieCard from '../components/MovieCard';
 import SEO from '../components/SEO';
-import { optimizeImageUrl, isOptimizableImageSrc } from '../utils/image';
+import { optimizeImageUrl } from '../utils/image';
+import ResilientImage from '../components/ResilientImage';
 import { getTrendingRegionLabel } from '../i18n';
 import { isMediaRecentlyDeleted } from '../supabase';
 
@@ -393,18 +393,29 @@ export default function HomeView({
                                 }}
                               >
                                 <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-[#222222]">
-                                  {isOptimizableImageSrc(optimizeImageUrl(item.imageUrl, "thumb")) && (
-                                    <Image
-                                      src={optimizeImageUrl(item.imageUrl, "thumb")}
-                                      alt={item.title}
-                                      width={120}
-                                      height={180}
-                                      sizes="120px"
-                                      referrerPolicy="no-referrer"
-                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                                      loading="lazy"
-                                    />
-                                  )}
+                                  <ResilientImage
+                                    src={optimizeImageUrl(item.imageUrl, "thumb")}
+                                    alt={item.title}
+                                    width={120}
+                                    height={180}
+                                    sizes="120px"
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                    loading="lazy"
+                                    tmdbFallback={{
+                                      tmdbId: item.tmdbId,
+                                      title: item.title,
+                                      year: item.year,
+                                      mediaType: item.type,
+                                      kind: "poster",
+                                      variant: "thumb",
+                                    }}
+                                    fallbackNode={
+                                      <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center">
+                                        <Film className="w-5 h-5 text-gray-600" aria-hidden="true" />
+                                      </div>
+                                    }
+                                  />
                                   <div className="absolute top-1 left-1 bg-[#1a1a1a]/95 text-white text-[9px] px-1 py-0.5 rounded flex items-center gap-0.5 font-bold border border-[#2a2a2a]">
                                     <Star className="w-2 h-2 fill-yellow-500 text-yellow-500" aria-hidden="true" />
                                     {item.rating}

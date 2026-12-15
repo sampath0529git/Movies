@@ -7,7 +7,8 @@ import { ChevronLeft, ChevronRight, Play, Bookmark, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { channelsData } from "../data";
 import { useAppContext } from "./MediaContext";
-import { optimizeImageUrl, isOptimizableImageSrc } from "../utils/image";
+import { optimizeImageUrl } from "../utils/image";
+import ResilientImage from "./ResilientImage";
 import { toast } from "react-hot-toast";
 
 interface DiscoverHeroProps {
@@ -54,7 +55,7 @@ export default function DiscoverHero({
         {items.map((item, index) => {
           const isActive = index === currentIndex;
           const heroSrc = optimizeImageUrl(item.heroUrl || item.bannerUrl || item.imageUrl, "hero");
-          const canOptimize = isOptimizableImageSrc(heroSrc);
+          const fallbackSrc = optimizeImageUrl(item.imageUrl, "hero");
           return (
             <div
               key={item.id}
@@ -67,20 +68,26 @@ export default function DiscoverHero({
               }`}
             >
               <div className="relative w-full h-full">
-                {canOptimize ? (
-                  <Image
-                    src={heroSrc}
-                    alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 92vw, 1500px"
-                    referrerPolicy="no-referrer"
-                    priority={index === 0}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    className="object-cover lg:object-[center_20%] opacity-75 md:opacity-90"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-[#141414]" />
-                )}
+                <ResilientImage
+                  src={heroSrc}
+                  fallbackSrc={fallbackSrc}
+                  alt={`${item.title} Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Series'} Poster`}
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 92vw, 1500px"
+                  referrerPolicy="no-referrer"
+                  priority={index === 0}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  className="object-cover lg:object-[center_20%] opacity-75 md:opacity-90"
+                  tmdbFallback={{
+                    tmdbId: item.tmdbId,
+                    title: item.title,
+                    year: item.year,
+                    mediaType: item.type,
+                    kind: "backdrop",
+                    variant: "hero",
+                  }}
+                  fallbackNode={<div className="w-full h-full bg-[#141414]" />}
+                />
               </div>
 
               <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/40 to-transparent md:bg-gradient-to-r md:from-[#111111] md:via-[#111111]/80 md:via-30% md:to-transparent" />

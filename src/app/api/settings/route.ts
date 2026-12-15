@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { verifyAdminRequest } from "@/lib/admin-auth";
+import { hasServerTmdbApiKey, saveServerTmdbApiKey } from "@/lib/tmdb-server-key";
 
 const DATA_DIR = path.resolve(process.cwd(), ".data");
 const SETTINGS_FILE = path.join(DATA_DIR, "site-settings.json");
@@ -125,8 +126,9 @@ function writeSettingsFile(settings: PersistedSiteSettings) {
 
 export async function GET() {
   const settings = readSettingsFile();
+  const hasTmdbApiKey = await hasServerTmdbApiKey();
   return NextResponse.json(
-    { ok: true, settings },
+    { ok: true, settings, hasTmdbApiKey },
     {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -219,9 +221,16 @@ export async function POST(request: NextRequest) {
 
     writeSettingsFile(next);
 
+    if ("tmdbApiKey" in body) {
+      await saveServerTmdbApiKey(body.tmdbApiKey);
+    }
+
+    const hasTmdbApiKey = await hasServerTmdbApiKey();
+
     return NextResponse.json({
       ok: true,
       settings: next,
+      hasTmdbApiKey,
     });
   } catch (error: any) {
     console.error("Failed to save site settings:", error);

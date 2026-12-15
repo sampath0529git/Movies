@@ -3,7 +3,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowLeft, Layers, Film, Share2, Sparkles, Star, Play } from 'lucide-react';
 import { MediaItem } from '../types';
 import { useCollections } from '../services/collections';
@@ -11,7 +10,8 @@ import MovieCard from '../components/MovieCard';
 import Pagination from '../components/Pagination';
 import SEO from '../components/SEO';
 import toast from 'react-hot-toast';
-import { isOptimizableImageSrc, optimizeImageUrl } from '../utils/image';
+import { optimizeImageUrl } from '../utils/image';
+import ResilientImage from '../components/ResilientImage';
 
 interface CollectionDetailViewProps {
   onSelectMedia: (item: MediaItem) => void;
@@ -118,17 +118,17 @@ export default function CollectionDetailView({ onSelectMedia, customMedia = [] }
       <div className="relative w-full overflow-hidden bg-[#111111] border-b border-white/10 min-h-[420px] md:min-h-[500px] flex items-end">
         {/* Backdrop Image */}
         <div className="absolute inset-0 z-0">
-          {isOptimizableImageSrc(optimizeImageUrl(collection.backdropUrl || collection.posterUrl, 'hero')) && (
-            <Image
-              src={optimizeImageUrl(collection.backdropUrl || collection.posterUrl, 'hero')}
-              alt={collection.title}
-              fill
-              priority
-              sizes="100vw"
-              referrerPolicy="no-referrer"
-              className="object-cover brightness-[0.35] scale-105"
-            />
-          )}
+          <ResilientImage
+            src={optimizeImageUrl(collection.backdropUrl || collection.posterUrl, 'hero')}
+            fallbackSrc={optimizeImageUrl(collection.posterUrl, 'hero')}
+            alt={collection.title}
+            fill
+            priority
+            sizes="100vw"
+            referrerPolicy="no-referrer"
+            className="object-cover brightness-[0.35] scale-105"
+            fallbackNode={<div className="w-full h-full bg-[#141416]" />}
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/80 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#111111] via-[#111111]/60 to-transparent" />
         </div>
@@ -254,17 +254,21 @@ export default function CollectionDetailView({ onSelectMedia, customMedia = [] }
                   className="group p-4 bg-[#161618] border border-[#2a2a2a] hover:border-red-500/40 rounded-xl transition-all flex flex-col justify-between"
                 >
                   <div className="relative aspect-[16/9] w-full rounded-lg overflow-hidden bg-[#222222] mb-3">
-                    {isOptimizableImageSrc(optimizeImageUrl(c.backdropUrl || c.posterUrl, 'hero')) && (
-                      <Image
-                        src={optimizeImageUrl(c.backdropUrl || c.posterUrl, 'hero')}
-                        alt={c.title}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        className="object-cover group-hover:scale-105 transition-transform"
-                      />
-                    )}
+                    <ResilientImage
+                      src={optimizeImageUrl(c.backdropUrl || c.posterUrl, 'hero')}
+                      fallbackSrc={optimizeImageUrl(c.posterUrl, 'hero')}
+                      alt={c.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      className="object-cover group-hover:scale-105 transition-transform"
+                      fallbackNode={
+                        <div className="w-full h-full bg-[#1a1a1d] flex items-center justify-center">
+                          <Layers className="w-6 h-6 text-gray-600" aria-hidden="true" />
+                        </div>
+                      }
+                    />
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider block mb-1">
