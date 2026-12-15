@@ -6,11 +6,24 @@ import {
 import { buildWatchJsonLd } from "@/lib/seo-schema";
 
 export async function WatchRouteContent({ id }: { id: string }) {
-  const [item, siteSettings] = await Promise.all([
-    fetchMediaItemForSEO(id),
-    fetchSiteSettingsForServer(),
-  ]);
-  const { primarySchema, breadcrumbSchema } = buildWatchJsonLd(item);
+  let item = null;
+  let siteSettings = {};
+  let primarySchema: Record<string, unknown> | null = null;
+  let breadcrumbSchema: Record<string, unknown> | null = null;
+
+  try {
+    const [fetchedItem, fetchedSettings] = await Promise.all([
+      fetchMediaItemForSEO(id),
+      fetchSiteSettingsForServer(),
+    ]);
+    item = fetchedItem;
+    siteSettings = fetchedSettings || {};
+    const schemas = buildWatchJsonLd(item);
+    primarySchema = schemas.primarySchema;
+    breadcrumbSchema = schemas.breadcrumbSchema;
+  } catch (err) {
+    console.error("WatchRouteContent fallback:", err);
+  }
 
   return (
     <>

@@ -218,91 +218,103 @@ function mapSupabaseMediaFull(d: any): MediaItem {
         : undefined,
     articleBody: d.article_body || extra.articleBody || "",
     schemaMarkup: d.schema_markup || extra.schemaMarkup || undefined,
-    createdAt: createdAtMillis > 0 ? new Date(createdAtMillis).toISOString() : undefined,
+    createdAt:
+      Number.isFinite(createdAtMillis) && createdAtMillis > 0
+        ? new Date(createdAtMillis).toISOString()
+        : undefined,
     _isSummary: false,
   };
 }
 
 export const fetchMediaItemForSEO = cache(async (idOrSlug: string): Promise<MediaItem | null> => {
-  const clean = String(idOrSlug || "").trim();
-  if (!clean) return null;
+  try {
+    const clean = String(idOrSlug || "").trim();
+    if (!clean) return null;
 
-  const cached = serverItemCache.get(clean);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.item;
-  }
-
-  let found: MediaItem | null = null;
-
-  if (hasCustomServerSupabaseEnv()) {
-    const bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
-      supabase.from("media").select("*").eq("custom_slug", clean).limit(1)
-    );
-    if (bySlugRes?.data && bySlugRes.data[0]) {
-      found = mapSupabaseMediaFull(bySlugRes.data[0]);
+    const cached = serverItemCache.get(clean);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.item;
     }
-    if (!found && !shouldSkipServerSupabase()) {
-      const byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
-        supabase.from("media").select("*").eq("id", clean).limit(1)
+
+    let found: MediaItem | null = null;
+
+    if (hasCustomServerSupabaseEnv()) {
+      const bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
+        supabase.from("media").select("*").eq("custom_slug", clean).limit(1)
       );
-      if (byIdRes?.data && byIdRes.data[0]) {
-        found = mapSupabaseMediaFull(byIdRes.data[0]);
+      if (bySlugRes?.data && bySlugRes.data[0]) {
+        found = mapSupabaseMediaFull(bySlugRes.data[0]);
+      }
+      if (!found && !shouldSkipServerSupabase()) {
+        const byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
+          supabase.from("media").select("*").eq("id", clean).limit(1)
+        );
+        if (byIdRes?.data && byIdRes.data[0]) {
+          found = mapSupabaseMediaFull(byIdRes.data[0]);
+        }
       }
     }
-  }
 
-  if (!found) {
-    found = findLocalMediaItem(clean);
-  }
+    if (!found) {
+      found = findLocalMediaItem(clean);
+    }
 
-  if (found) {
-    serverItemCache.set(clean, {
-      item: found,
-      expiresAt: Date.now() + SERVER_ITEM_CACHE_TTL_MS,
-    });
-  }
+    if (found) {
+      serverItemCache.set(clean, {
+        item: found,
+        expiresAt: Date.now() + SERVER_ITEM_CACHE_TTL_MS,
+      });
+    }
 
-  return found;
+    return found;
+  } catch (err) {
+    console.warn("fetchMediaItemForSEO fallback:", err);
+    return null;
+  }
 });
 
 export async function fetchCollectionForSEO(slugOrId: string): Promise<any | null> {
-  if (hasCustomServerSupabaseEnv()) {
-    const bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
-      supabase.from("collections").select("*").eq("slug", slugOrId).limit(1)
-    );
-    if (bySlugRes?.data && bySlugRes.data[0]) {
-      const bySlug = bySlugRes.data[0];
-      return {
-        id: bySlug.id,
-        title: bySlug.title,
-        slug: bySlug.slug,
-        description: bySlug.description,
-        backdropUrl: bySlug.backdrop_url,
-        posterUrl: bySlug.poster_url,
-        category: bySlug.category,
-        featured: bySlug.featured,
-        itemIds: bySlug.item_ids || [],
-      };
-    }
-    if (!shouldSkipServerSupabase()) {
-      const byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
-        supabase.from("collections").select("*").eq("id", slugOrId).limit(1)
+  try {
+    if (hasCustomServerSupabaseEnv()) {
+      const bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
+        supabase.from("collections").select("*").eq("slug", slugOrId).limit(1)
       );
-      if (byIdRes?.data && byIdRes.data[0]) {
-        const byId = byIdRes.data[0];
+      if (bySlugRes?.data && bySlugRes.data[0]) {
+        const bySlug = bySlugRes.data[0];
         return {
-          id: byId.id,
-          title: byId.title,
-          slug: byId.slug,
-          description: byId.description,
-          backdropUrl: byId.backdrop_url,
-          posterUrl: byId.poster_url,
-          category: byId.category,
-          featured: byId.featured,
-          itemIds: byId.item_ids || [],
+          id: bySlug.id,
+          title: bySlug.title,
+          slug: bySlug.slug,
+          description: bySlug.description,
+          backdropUrl: bySlug.backdrop_url,
+          posterUrl: bySlug.poster_url,
+          category: bySlug.category,
+          featured: bySlug.featured,
+          itemIds: bySlug.item_ids || [],
         };
       }
+      if (!shouldSkipServerSupabase()) {
+        const byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
+          supabase.from("collections").select("*").eq("id", slugOrId).limit(1)
+        );
+        if (byIdRes?.data && byIdRes.data[0]) {
+          const byId = byIdRes.data[0];
+          return {
+            id: byId.id,
+            title: byId.title,
+            slug: byId.slug,
+            description: byId.description,
+            backdropUrl: byId.backdrop_url,
+            posterUrl: byId.poster_url,
+            category: byId.category,
+            featured: byId.featured,
+            itemIds: byId.item_ids || [],
+          };
+        }
+      }
     }
+  } catch (err) {
+    console.warn("fetchCollectionForSEO fallback:", err);
   }
 
   return null;
@@ -359,7 +371,10 @@ function toSummaryMediaItem(raw: any): MediaItem {
     status: (raw.status || raw.itemStatus || extra.status || "Published") as "Published" | "Draft",
     trending: parseBooleanFlag(raw.trending),
     featured: parseBooleanFlag(raw.featured),
-    createdAt: createdAtMillis > 0 ? new Date(createdAtMillis).toISOString() : undefined,
+    createdAt:
+      Number.isFinite(createdAtMillis) && createdAtMillis > 0
+        ? new Date(createdAtMillis).toISOString()
+        : undefined,
     _isSummary: true,
   };
 }
@@ -465,38 +480,43 @@ export async function fetchSharedMediaPool(): Promise<MediaItem[]> {
   }
 
   inFlightPoolPromise = (async () => {
-    const [{ ok: supabaseOk, items: sbItems }, localItems] = await Promise.all([
-      fetchAllSupabaseMediaPool(),
-      Promise.resolve(readLocalMediaItems()),
-    ]);
+    try {
+      const [{ ok: supabaseOk, items: sbItems }, localItems] = await Promise.all([
+        fetchAllSupabaseMediaPool(),
+        Promise.resolve(readLocalMediaItems()),
+      ]);
 
-    const mergedMap = new Map<string, MediaItem>();
-    for (const item of sbItems) {
-      if (item?.id && item.status !== "Draft") {
-        mergedMap.set(item.id, item);
+      const mergedMap = new Map<string, MediaItem>();
+      for (const item of sbItems) {
+        if (item?.id && item.status !== "Draft") {
+          mergedMap.set(item.id, item);
+        }
       }
-    }
-    for (const item of localItems) {
-      if (item?.id && item.status !== "Draft" && !mergedMap.has(item.id)) {
-        mergedMap.set(item.id, toSummaryMediaItem(item));
+      for (const item of localItems) {
+        if (item?.id && item.status !== "Draft" && !mergedMap.has(item.id)) {
+          mergedMap.set(item.id, toSummaryMediaItem(item));
+        }
       }
+
+      const sorted = deduplicateMediaList(Array.from(mergedMap.values())).sort(compareServerMediaDesc);
+
+      // Never poison cache when Supabase failed and stale cache exists
+      if (!supabaseOk && serverPoolCache && serverPoolCache.items.length > 0 && sorted.length === 0) {
+        return serverPoolCache.items;
+      }
+
+      if (supabaseOk || sorted.length > 0) {
+        serverPoolCache = {
+          items: sorted,
+          expiresAt: Date.now() + SERVER_POOL_CACHE_TTL_MS,
+        };
+      }
+
+      return sorted;
+    } catch (err) {
+      console.warn("fetchSharedMediaPool fallback:", err);
+      return serverPoolCache?.items || [];
     }
-
-    const sorted = deduplicateMediaList(Array.from(mergedMap.values())).sort(compareServerMediaDesc);
-
-    // Never poison cache when Supabase failed and stale cache exists
-    if (!supabaseOk && serverPoolCache && serverPoolCache.items.length > 0 && sorted.length === 0) {
-      return serverPoolCache.items;
-    }
-
-    if (supabaseOk || sorted.length > 0) {
-      serverPoolCache = {
-        items: sorted,
-        expiresAt: Date.now() + SERVER_POOL_CACHE_TTL_MS,
-      };
-    }
-
-    return sorted;
   })().finally(() => {
     inFlightPoolPromise = null;
   });
@@ -505,16 +525,26 @@ export async function fetchSharedMediaPool(): Promise<MediaItem[]> {
 }
 
 export async function fetchHomeTrendingMedia(): Promise<MediaItem[]> {
-  const pool = await fetchSharedMediaPool();
-  return pool
-    .filter((m) => Boolean(m.imageUrl))
-    .sort((a, b) => parseFloat(String(b.rating) || "0") - parseFloat(String(a.rating) || "0"))
-    .slice(0, 12);
+  try {
+    const pool = await fetchSharedMediaPool();
+    return pool
+      .filter((m) => Boolean(m.imageUrl))
+      .sort((a, b) => parseFloat(String(b.rating) || "0") - parseFloat(String(a.rating) || "0"))
+      .slice(0, 12);
+  } catch (err) {
+    console.warn("fetchHomeTrendingMedia fallback:", err);
+    return [];
+  }
 }
 
 export async function fetchCatalogInitialMedia(typeFilter?: "MOVIE" | "TV"): Promise<MediaItem[]> {
-  const pool = await fetchSharedMediaPool();
-  return typeFilter ? pool.filter((m) => m.type === typeFilter) : pool;
+  try {
+    const pool = await fetchSharedMediaPool();
+    return typeFilter ? pool.filter((m) => m.type === typeFilter) : pool;
+  } catch (err) {
+    console.warn("fetchCatalogInitialMedia fallback:", err);
+    return [];
+  }
 }
 
 function normalizeGenreSet(genreInput: string | string[]): Set<string> {
@@ -572,98 +602,111 @@ export async function fetchRelatedMediaForServer(
   return combined;
 }
 
-export const fetchSiteSettingsForServer = unstable_cache(
-  async (): Promise<Record<string, any>> => {
-    let fileSettings: Record<string, any> = {};
-    try {
-      const settingsPath = path.resolve(process.cwd(), ".data", "site-settings.json");
-      if (fs.existsSync(settingsPath)) {
-        const raw = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
-        if (raw && typeof raw === "object") {
-          fileSettings = raw;
-        }
-      }
-    } catch {
-      // ignore
-    }
-
-    let sbSettings: Record<string, any> = {};
-    if (hasCustomServerSupabaseEnv()) {
-      const sbRes: any = await runSupabaseWithTimeout(
-        async (supabase) =>
-          supabase.from("settings").select("*").in("id", ["global", "global_extended_v1"]),
-        4000
-      );
-      if (sbRes?.data && Array.isArray(sbRes.data)) {
-        const globalRow = sbRes.data.find((r: any) => r.id === "global");
-        const extendedRow = sbRes.data.find((r: any) => r.id === "global_extended_v1");
-        if (globalRow) {
-          sbSettings = {
-            adDirectLink: globalRow.ad_direct_link || "",
-            telegramLink: globalRow.telegram_link || "",
-            discordLink: globalRow.discord_link || "",
-            facebookLink: globalRow.facebook_link || "",
-            adBannerHeader: globalRow.ad_banner_header || "",
-            adBannerHeaderMobile: globalRow.ad_banner_header_mobile || "",
-            adBannerWatchTop: globalRow.ad_banner_watch_top || "",
-            adBannerWatchTopMobile: globalRow.ad_banner_watch_top_mobile || "",
-            adBannerWatchBottom: globalRow.ad_banner_watch_bottom || "",
-            adBannerWatchBottomMobile: globalRow.ad_banner_watch_bottom_mobile || "",
-            adBannerInFeed: globalRow.ad_banner_in_feed || "",
-            adBannerInFeedMobile: globalRow.ad_banner_in_feed_mobile || "",
-            adBannerFooter: globalRow.ad_banner_footer || "",
-            adBannerFooterMobile: globalRow.ad_banner_footer_mobile || "",
-            showAdPlaceholders: globalRow.show_ad_placeholders,
-          };
-        }
-        if (
-          extendedRow &&
-          typeof extendedRow.ad_direct_link === "string" &&
-          extendedRow.ad_direct_link.trim().startsWith("{")
-        ) {
-          try {
-            const parsed = JSON.parse(extendedRow.ad_direct_link);
-            sbSettings = { ...sbSettings, ...parsed };
-          } catch {}
-        }
+async function loadSiteSettingsForServerDirect(): Promise<Record<string, any>> {
+  let fileSettings: Record<string, any> = {};
+  try {
+    const baseDir = typeof process?.cwd === "function" ? process.cwd() : "/tmp";
+    const settingsPath = path.resolve(baseDir, ".data", "site-settings.json");
+    if (typeof fs?.existsSync === "function" && fs.existsSync(settingsPath)) {
+      const raw = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+      if (raw && typeof raw === "object") {
+        fileSettings = raw;
       }
     }
+  } catch {
+    // ignore
+  }
 
-    const merged = {
-      adDirectLink: fileSettings.adDirectLink || sbSettings.adDirectLink || "",
-      telegramLink: fileSettings.telegramLink || sbSettings.telegramLink || "",
-      discordLink: fileSettings.discordLink || sbSettings.discordLink || "",
-      facebookLink: fileSettings.facebookLink || sbSettings.facebookLink || "",
-      adBannerHeader: fileSettings.adBannerHeader || sbSettings.adBannerHeader || "",
-      adBannerHeaderMobile: fileSettings.adBannerHeaderMobile || sbSettings.adBannerHeaderMobile || "",
-      adBannerWatchTop: fileSettings.adBannerWatchTop || sbSettings.adBannerWatchTop || "",
-      adBannerWatchTopMobile: fileSettings.adBannerWatchTopMobile || sbSettings.adBannerWatchTopMobile || "",
-      adBannerWatchBottom: fileSettings.adBannerWatchBottom || sbSettings.adBannerWatchBottom || "",
-      adBannerWatchBottomMobile: fileSettings.adBannerWatchBottomMobile || sbSettings.adBannerWatchBottomMobile || "",
-      adBannerInFeed: fileSettings.adBannerInFeed || sbSettings.adBannerInFeed || "",
-      adBannerInFeedMobile: fileSettings.adBannerInFeedMobile || sbSettings.adBannerInFeedMobile || "",
-      adBannerFooter: fileSettings.adBannerFooter || sbSettings.adBannerFooter || "",
-      adBannerFooterMobile: fileSettings.adBannerFooterMobile || sbSettings.adBannerFooterMobile || "",
-      showAdPlaceholders:
-        typeof fileSettings.showAdPlaceholders === "boolean" && fileSettings.updatedAt > 0
-          ? fileSettings.showAdPlaceholders
-          : typeof sbSettings.showAdPlaceholders === "boolean"
-            ? sbSettings.showAdPlaceholders
-            : true,
-      shareNoticeEnabled:
-        typeof fileSettings.shareNoticeEnabled === "boolean" && fileSettings.updatedAt > 0
-          ? fileSettings.shareNoticeEnabled
-          : typeof sbSettings.shareNoticeEnabled === "boolean"
-            ? sbSettings.shareNoticeEnabled
-            : true,
-      shareNoticeTitle: fileSettings.shareNoticeTitle || sbSettings.shareNoticeTitle || "",
-      shareNoticeMessage: fileSettings.shareNoticeMessage || sbSettings.shareNoticeMessage || "",
-      shareNoticeUrl: fileSettings.shareNoticeUrl || sbSettings.shareNoticeUrl || "",
-      updatedAt: typeof fileSettings.updatedAt === "number" ? fileSettings.updatedAt : 0,
-    };
+  let sbSettings: Record<string, any> = {};
+  if (hasCustomServerSupabaseEnv()) {
+    const sbRes: any = await runSupabaseWithTimeout(
+      async (supabase) =>
+        supabase.from("settings").select("*").in("id", ["global", "global_extended_v1"]),
+      4000
+    );
+    if (sbRes?.data && Array.isArray(sbRes.data)) {
+      const globalRow = sbRes.data.find((r: any) => r.id === "global");
+      const extendedRow = sbRes.data.find((r: any) => r.id === "global_extended_v1");
+      if (globalRow) {
+        sbSettings = {
+          adDirectLink: globalRow.ad_direct_link || "",
+          telegramLink: globalRow.telegram_link || "",
+          discordLink: globalRow.discord_link || "",
+          facebookLink: globalRow.facebook_link || "",
+          adBannerHeader: globalRow.ad_banner_header || "",
+          adBannerHeaderMobile: globalRow.ad_banner_header_mobile || "",
+          adBannerWatchTop: globalRow.ad_banner_watch_top || "",
+          adBannerWatchTopMobile: globalRow.ad_banner_watch_top_mobile || "",
+          adBannerWatchBottom: globalRow.ad_banner_watch_bottom || "",
+          adBannerWatchBottomMobile: globalRow.ad_banner_watch_bottom_mobile || "",
+          adBannerInFeed: globalRow.ad_banner_in_feed || "",
+          adBannerInFeedMobile: globalRow.ad_banner_in_feed_mobile || "",
+          adBannerFooter: globalRow.ad_banner_footer || "",
+          adBannerFooterMobile: globalRow.ad_banner_footer_mobile || "",
+          showAdPlaceholders: globalRow.show_ad_placeholders,
+        };
+      }
+      if (
+        extendedRow &&
+        typeof extendedRow.ad_direct_link === "string" &&
+        extendedRow.ad_direct_link.trim().startsWith("{")
+      ) {
+        try {
+          const parsed = JSON.parse(extendedRow.ad_direct_link);
+          sbSettings = { ...sbSettings, ...parsed };
+        } catch {}
+      }
+    }
+  }
 
-    return merged;
-  },
+  return {
+    adDirectLink: fileSettings.adDirectLink || sbSettings.adDirectLink || "",
+    telegramLink: fileSettings.telegramLink || sbSettings.telegramLink || "",
+    discordLink: fileSettings.discordLink || sbSettings.discordLink || "",
+    facebookLink: fileSettings.facebookLink || sbSettings.facebookLink || "",
+    adBannerHeader: fileSettings.adBannerHeader || sbSettings.adBannerHeader || "",
+    adBannerHeaderMobile: fileSettings.adBannerHeaderMobile || sbSettings.adBannerHeaderMobile || "",
+    adBannerWatchTop: fileSettings.adBannerWatchTop || sbSettings.adBannerWatchTop || "",
+    adBannerWatchTopMobile: fileSettings.adBannerWatchTopMobile || sbSettings.adBannerWatchTopMobile || "",
+    adBannerWatchBottom: fileSettings.adBannerWatchBottom || sbSettings.adBannerWatchBottom || "",
+    adBannerWatchBottomMobile: fileSettings.adBannerWatchBottomMobile || sbSettings.adBannerWatchBottomMobile || "",
+    adBannerInFeed: fileSettings.adBannerInFeed || sbSettings.adBannerInFeed || "",
+    adBannerInFeedMobile: fileSettings.adBannerInFeedMobile || sbSettings.adBannerInFeedMobile || "",
+    adBannerFooter: fileSettings.adBannerFooter || sbSettings.adBannerFooter || "",
+    adBannerFooterMobile: fileSettings.adBannerFooterMobile || sbSettings.adBannerFooterMobile || "",
+    showAdPlaceholders:
+      typeof fileSettings.showAdPlaceholders === "boolean" && fileSettings.updatedAt > 0
+        ? fileSettings.showAdPlaceholders
+        : typeof sbSettings.showAdPlaceholders === "boolean"
+          ? sbSettings.showAdPlaceholders
+          : true,
+    shareNoticeEnabled:
+      typeof fileSettings.shareNoticeEnabled === "boolean" && fileSettings.updatedAt > 0
+        ? fileSettings.shareNoticeEnabled
+        : typeof sbSettings.shareNoticeEnabled === "boolean"
+          ? sbSettings.shareNoticeEnabled
+          : true,
+    shareNoticeTitle: fileSettings.shareNoticeTitle || sbSettings.shareNoticeTitle || "",
+    shareNoticeMessage: fileSettings.shareNoticeMessage || sbSettings.shareNoticeMessage || "",
+    shareNoticeUrl: fileSettings.shareNoticeUrl || sbSettings.shareNoticeUrl || "",
+    updatedAt: typeof fileSettings.updatedAt === "number" ? fileSettings.updatedAt : 0,
+  };
+}
+
+const getCachedSiteSettings = unstable_cache(
+  loadSiteSettingsForServerDirect,
   ["server-site-settings-v3"],
   { revalidate: 600 }
 );
+
+export async function fetchSiteSettingsForServer(): Promise<Record<string, any>> {
+  try {
+    return await getCachedSiteSettings();
+  } catch {
+    try {
+      return await loadSiteSettingsForServerDirect();
+    } catch {
+      return {};
+    }
+  }
+}

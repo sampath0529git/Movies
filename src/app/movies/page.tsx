@@ -21,7 +21,12 @@ export const metadata: Metadata = {
 };
 
 async function MoviesContent() {
-  const initialMedia = await fetchCatalogInitialMedia("MOVIE");
+  let initialMedia: Awaited<ReturnType<typeof fetchCatalogInitialMedia>> = [];
+  try {
+    initialMedia = await fetchCatalogInitialMedia("MOVIE");
+  } catch (err) {
+    console.error("MoviesContent fetch fallback:", err);
+  }
   return <MoviesPageClient initialMedia={initialMedia} />;
 }
 

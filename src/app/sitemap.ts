@@ -8,6 +8,12 @@ import {
 
 export const revalidate = 3600;
 
+function safeDate(val?: unknown): Date {
+  if (!val) return new Date();
+  const d = new Date(val as any);
+  return Number.isNaN(d.getTime()) ? new Date() : d;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const canonicalDomain = "https://moviezen.me";
   const entries: MetadataRoute.Sitemap = [
@@ -31,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         seenUrls.add(url);
         entries.push({
           url,
-          lastModified: item.createdAt ? new Date(item.createdAt as any) : new Date(),
+          lastModified: safeDate(item.createdAt),
           changeFrequency: "weekly",
           priority: 0.8,
         });
@@ -62,10 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             seenUrls.add(url);
             entries.push({
               url,
-              lastModified:
-                col.updated_at || col.created_at
-                  ? new Date(col.updated_at || col.created_at)
-                  : new Date(),
+              lastModified: safeDate(col.updated_at || col.created_at),
               changeFrequency: "weekly",
               priority: 0.8,
             });

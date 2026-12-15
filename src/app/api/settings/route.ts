@@ -4,8 +4,18 @@ import path from "path";
 import { verifyAdminRequest } from "@/lib/admin-auth";
 import { hasServerTmdbApiKey, saveServerTmdbApiKey } from "@/lib/tmdb-server-key";
 
-const DATA_DIR = path.resolve(process.cwd(), ".data");
-const SETTINGS_FILE = path.join(DATA_DIR, "site-settings.json");
+function getDataDir(): string {
+  try {
+    if (typeof process?.cwd === "function") {
+      return path.resolve(process.cwd(), ".data");
+    }
+  } catch {}
+  return "/tmp/.data";
+}
+
+function getSettingsFile(): string {
+  return path.join(getDataDir(), "site-settings.json");
+}
 
 interface PersistedSiteSettings {
   adDirectLink: string;
@@ -73,10 +83,11 @@ function sanitizeText(raw: unknown, maxLen: number): string {
 
 function readSettingsFile(): PersistedSiteSettings {
   try {
-    if (typeof fs?.existsSync !== "function" || !fs.existsSync(SETTINGS_FILE)) {
+    const settingsFile = getSettingsFile();
+    if (typeof fs?.existsSync !== "function" || !fs.existsSync(settingsFile)) {
       return { ...memorySettingsFallback };
     }
-    const raw = fs.readFileSync(SETTINGS_FILE, "utf8");
+    const raw = fs.readFileSync(settingsFile, "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") {
       return { ...memorySettingsFallback };
@@ -113,28 +124,41 @@ function readSettingsFile(): PersistedSiteSettings {
 function writeSettingsFile(settings: PersistedSiteSettings) {
   memorySettingsFallback = settings;
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    const dataDir = getDataDir();
+    const settingsFile = getSettingsFile();
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
     }
-    const tmpFile = `${SETTINGS_FILE}.tmp`;
+    const tmpFile = `${settingsFile}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(settings, null, 2), "utf8");
-    fs.renameSync(tmpFile, SETTINGS_FILE);
+    fs.renameSync(tmpFile, settingsFile);
   } catch {
     // Ephemeral/read-only runtimes (e.g., Cloudflare Workers) fall back to memorySettingsFallback
   }
 }
 
 export async function GET() {
-  const settings = readSettingsFile();
-  const hasTmdbApiKey = await hasServerTmdbApiKey();
-  return NextResponse.json(
-    { ok: true, settings, hasTmdbApiKey },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate",
-      },
-    }
-  );
+  try {
+    const settings = readSettingsFile();
+    const hasTmdbApiKey = await hasServerTmdbApiKey();
+    return NextResponse.json(
+      { ok: true, settings, hasTmdbApiKey },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
+  } catch {
+    return NextResponse.json(
+      { ok: true, settings: { ...memorySettingsFallback }, hasTmdbApiKey: false },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {

@@ -22,7 +22,12 @@ export const metadata: Metadata = {
 };
 
 async function DiscoverContent() {
-  const initialMedia = await fetchCatalogInitialMedia();
+  let initialMedia: Awaited<ReturnType<typeof fetchCatalogInitialMedia>> = [];
+  try {
+    initialMedia = await fetchCatalogInitialMedia();
+  } catch (err) {
+    console.error("DiscoverContent fetch fallback:", err);
+  }
   return <DiscoverPageClient initialMedia={initialMedia} />;
 }
 

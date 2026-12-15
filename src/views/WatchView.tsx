@@ -195,8 +195,9 @@ export default function WatchView({
 
   // For TV Shows, track selected episode
   const isSeries = item?.type === "TV";
-  const defaultSeason = item?.seasons?.[0];
-  const defaultEpisode = defaultSeason?.episodes?.[0];
+  const seasonsArray = Array.isArray(item?.seasons) ? item.seasons : [];
+  const defaultSeason = seasonsArray[0];
+  const defaultEpisode = Array.isArray(defaultSeason?.episodes) ? defaultSeason.episodes[0] : undefined;
   const [selectedSeason, setSelectedSeason] = useState(defaultSeason);
   const [selectedEpisode, setSelectedEpisode] = useState(defaultEpisode);
   const [browsingSeasonNumber, setBrowsingSeasonNumber] = useState(defaultSeason?.seasonNumber || null);
@@ -227,8 +228,9 @@ export default function WatchView({
 
   const rawVideoUrl = isSeries ? selectedEpisode?.videoUrl : item?.videoUrl;
   const videoUrls = useMemo(() => {
-    if (!rawVideoUrl) return [];
+    if (typeof rawVideoUrl !== "string" || !rawVideoUrl) return [];
     const trimmed = rawVideoUrl.trim();
+    if (!trimmed) return [];
     if (/<iframe[\s\S]*?<\/iframe>/i.test(trimmed)) {
       const matches = trimmed.match(/<iframe[\s\S]*?<\/iframe>/gi);
       return matches && matches.length > 0 ? matches.map((m: string) => m.trim()) : [trimmed];
@@ -517,10 +519,11 @@ export default function WatchView({
     const selectedServer = activeServerId
       ? playersData.find((p) => p.id === activeServerId)
       : null;
-    let url =
+    const rawCandidate =
       playingMode === "trailer"
         ? item?.trailerUrl
         : (activeServerUrl || selectedServer?.url || videoUrls[selectedVideoIndex] || playersData[0]?.url || null);
+    let url = typeof rawCandidate === "string" ? rawCandidate : null;
     if (url) {
       const iframeMatch = url.match(/<iframe[\s\S]*?\bsrc\s*=\s*["']([^"']+)["']/i);
       if (iframeMatch && iframeMatch[1]) {
@@ -1205,47 +1208,54 @@ export default function WatchView({
                 </span>
                 <span>{item.rating || "N/A"}</span>
               </div>
-              {((item.genres && item.genres.length > 0) || item.genre) && (
-                <span className="flex items-center gap-2 flex-wrap">
-                  <span className="text-gray-400">Genre:</span>{" "}
-                  {item.genres && item.genres.length > 0 
-                    ? item.genres.map((g, i) => (
-                        <React.Fragment key={g}>
-                          <Link href={`/discover?q=${encodeURIComponent(g)}`} className="text-white hover:text-red-500 transition-colors underline decoration-transparent hover:decoration-red-500">
-                            {g}
-                          </Link>
-                          {i < (item.genres?.length || 0) - 1 ? <span className="text-gray-400">,</span> : null}
-                        </React.Fragment>
-                      ))
-                    : item.genre?.split(',').map((g, i, arr) => (
-                        <React.Fragment key={g}>
-                          <Link href={`/discover?q=${encodeURIComponent(g.trim())}`} className="text-white hover:text-red-500 transition-colors underline decoration-transparent hover:decoration-red-500">
-                            {g.trim()}
-                          </Link>
-                          {i < arr.length - 1 ? <span className="text-gray-400">,</span> : null}
-                        </React.Fragment>
-                      ))}
-                </span>
-              )}
+              {(() => {
+                const genreList = Array.isArray(item.genres) && item.genres.length > 0
+                  ? item.genres.map((g) => String(g || "").trim()).filter(Boolean)
+                  : typeof item.genre === "string"
+                    ? item.genre.split(",").map((g) => g.trim()).filter(Boolean)
+                    : [];
+                if (genreList.length === 0) return null;
+                return (
+                  <span className="flex items-center gap-2 flex-wrap">
+                    <span className="text-gray-400">Genre:</span>{" "}
+                    {genreList.map((g, i) => (
+                      <React.Fragment key={`${g}-${i}`}>
+                        <Link href={`/discover?q=${encodeURIComponent(g)}`} className="text-white hover:text-red-500 transition-colors underline decoration-transparent hover:decoration-red-500">
+                          {g}
+                        </Link>
+                        {i < genreList.length - 1 ? <span className="text-gray-400">,</span> : null}
+                      </React.Fragment>
+                    ))}
+                  </span>
+                );
+              })()}
               {item.duration && (
                 <span>
                   <span className="text-gray-400">Duration:</span>{" "}
                   {item.duration}
                 </span>
               )}
-              {item.country && (
-                <span className="flex items-center gap-2 flex-wrap">
-                  <span className="text-gray-400">Country:</span>{" "}
-                  {item.country.split(',').map((c, i, arr) => (
-                    <React.Fragment key={c}>
-                      <Link href={`/discover?q=${encodeURIComponent(c.trim())}`} className="text-white hover:text-red-500 transition-colors underline decoration-transparent hover:decoration-red-500">
-                        {c.trim()}
-                      </Link>
-                      {i < arr.length - 1 ? <span className="text-gray-400">,</span> : null}
-                    </React.Fragment>
-                  ))}
-                </span>
-              )}
+              {(() => {
+                const countryList = typeof item.country === "string"
+                  ? item.country.split(",").map((c) => c.trim()).filter(Boolean)
+                  : Array.isArray(item.country)
+                    ? (item.country as unknown[]).map((c) => String(c || "").trim()).filter(Boolean)
+                    : [];
+                if (countryList.length === 0) return null;
+                return (
+                  <span className="flex items-center gap-2 flex-wrap">
+                    <span className="text-gray-400">Country:</span>{" "}
+                    {countryList.map((c, i) => (
+                      <React.Fragment key={`${c}-${i}`}>
+                        <Link href={`/discover?q=${encodeURIComponent(c)}`} className="text-white hover:text-red-500 transition-colors underline decoration-transparent hover:decoration-red-500">
+                          {c}
+                        </Link>
+                        {i < countryList.length - 1 ? <span className="text-gray-400">,</span> : null}
+                      </React.Fragment>
+                    ))}
+                  </span>
+                );
+              })()}
               {item.releaseDate && (
                 <span>
                   <span className="text-gray-400">Released:</span>{" "}
@@ -1348,30 +1358,40 @@ export default function WatchView({
         </div>
 
         {/* Cast section - common for both */}
-        {item.cast && item.cast.length > 0 && (
-          <div className="w-full mb-8 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-6 md:p-8">
-            <h2 className="text-white font-bold text-xl mb-6">Cast</h2>
-            <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
-              {item.cast.map((actor, i) => (
-                <CastMember
-                  key={`${item.id}-${actor}-${i}`}
-                  name={actor}
-                  tmdbId={item.tmdbId}
-                  mediaType={item.type}
-                  title={item.title}
-                  year={item.year}
-                />
-              ))}
+        {(() => {
+          const castList = Array.isArray(item.cast)
+            ? item.cast.map((c) => String(c || "").trim()).filter(Boolean)
+            : typeof item.cast === "string"
+              ? (item.cast as string).split(",").map((c) => c.trim()).filter(Boolean)
+              : [];
+          if (castList.length === 0) return null;
+          return (
+            <div className="w-full mb-8 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-6 md:p-8">
+              <h2 className="text-white font-bold text-xl mb-6">Cast</h2>
+              <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
+                {castList.map((actor, i) => (
+                  <CastMember
+                    key={`${item.id}-${actor}-${i}`}
+                    name={actor}
+                    tmdbId={item.tmdbId}
+                    mediaType={item.type}
+                    title={item.title}
+                    year={item.year}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Series Episodes block */}
         {isSeries && (() => {
-          const seasonsList = item.seasons || [];
+          const seasonsList = Array.isArray(item.seasons) ? item.seasons : [];
           const activeBrowsingSeason =
             seasonsList.find((s) => s.seasonNumber === browsingSeasonNumber) || seasonsList[0];
-          const activeEpisodes = activeBrowsingSeason?.episodes || [];
+          const activeEpisodes = Array.isArray(activeBrowsingSeason?.episodes)
+            ? activeBrowsingSeason.episodes
+            : [];
           const trimmedQuery = episodeQuery.trim().toLowerCase();
           const filteredEpisodes = trimmedQuery
             ? activeEpisodes.filter((ep) => {

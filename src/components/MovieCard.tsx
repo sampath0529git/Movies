@@ -75,7 +75,7 @@ function MovieCardBase({ item, onClick, priority = false, isDuplicate = false }:
     }
   };
 
-  const urlPath = `/${item.type.toLowerCase() === 'movie' ? 'movie' : 'tv'}/${item.slug || item.id}`;
+  const urlPath = `/${String(item.type || "MOVIE").toLowerCase() === 'movie' ? 'movie' : 'tv'}/${item.slug || item.id}`;
   const optimizedSrc = optimizeImageUrl(item.imageUrl, "poster");
   const fallbackBannerSrc = optimizeImageUrl(item.bannerUrl, "poster");
 

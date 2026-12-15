@@ -22,7 +22,12 @@ export const metadata: Metadata = {
 };
 
 async function HomeContent() {
-  const initialMedia = await fetchHomeTrendingMedia();
+  let initialMedia: Awaited<ReturnType<typeof fetchHomeTrendingMedia>> = [];
+  try {
+    initialMedia = await fetchHomeTrendingMedia();
+  } catch (err) {
+    console.error("HomeContent fetch fallback:", err);
+  }
   return <HomePageClient initialMedia={initialMedia} />;
 }
 

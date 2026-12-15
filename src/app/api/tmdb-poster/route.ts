@@ -55,7 +55,8 @@ async function fetchJsonWithTimeout(url: string, headers?: HeadersInit): Promise
 }
 
 export async function GET(request: NextRequest) {
-  const tmdbId = (request.nextUrl.searchParams.get("tmdbId") || "").trim();
+  try {
+    const tmdbId = (request.nextUrl.searchParams.get("tmdbId") || "").trim();
   const title = (request.nextUrl.searchParams.get("title") || "").trim().slice(0, 160);
   const year = (request.nextUrl.searchParams.get("year") || "").trim().slice(0, 12);
   const mediaType = (request.nextUrl.searchParams.get("type") || "MOVIE").trim().toUpperCase();
@@ -199,14 +200,21 @@ export async function GET(request: NextRequest) {
   inFlightLookups.set(cacheKey, lookupPromise);
   const imageUrl = await lookupPromise;
 
-  return NextResponse.json(
-    { imageUrl, tmdbConfigured: true },
-    {
-      headers: {
-        "Cache-Control": imageUrl
-          ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
-          : "no-store, no-cache, must-revalidate",
-      },
-    }
-  );
+    return NextResponse.json(
+      { imageUrl, tmdbConfigured: true },
+      {
+        headers: {
+          "Cache-Control": imageUrl
+            ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+            : "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
+  } catch (err) {
+    console.warn("tmdb-poster route fallback:", err);
+    return NextResponse.json(
+      { imageUrl: null, tmdbConfigured: false },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
+  }
 }

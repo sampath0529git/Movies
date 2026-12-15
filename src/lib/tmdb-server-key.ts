@@ -2,10 +2,17 @@ import fs from "fs";
 import path from "path";
 import { getServerSupabase, hasCustomServerSupabaseEnv } from "./server-media";
 
-const DATA_DIR = path.resolve(process.cwd(), ".data");
-const TMDB_CONFIG_FILE = path.join(DATA_DIR, "tmdb-config.json");
 const SUPABASE_TMDB_ROW_ID = "tmdb_config";
 const SERVER_KEY_CACHE_TTL_MS = 60_000;
+
+function getDataDir(): string {
+  try {
+    if (typeof process?.cwd === "function") {
+      return path.resolve(process.cwd(), ".data");
+    }
+  } catch {}
+  return "/tmp/.data";
+}
 
 let cachedServerKey: { key: string; expiresAt: number } | null = null;
 let inFlightServerKeyRead: Promise<string> | null = null;
@@ -51,10 +58,11 @@ export function getEnvTmdbApiKey(): string {
 
 function readLocalTmdbConfigKey(): string {
   try {
-    if (typeof fs?.existsSync !== "function" || !fs.existsSync(TMDB_CONFIG_FILE)) {
+    const configFile = path.join(getDataDir(), "tmdb-config.json");
+    if (typeof fs?.existsSync !== "function" || !fs.existsSync(configFile)) {
       return "";
     }
-    const raw = fs.readFileSync(TMDB_CONFIG_FILE, "utf8");
+    const raw = fs.readFileSync(configFile, "utf8");
     const parsed = JSON.parse(raw);
     return normalizeTmdbApiKey(parsed?.tmdbApiKey);
   } catch {
@@ -67,16 +75,18 @@ function writeLocalTmdbConfigKey(key: string) {
     if (typeof fs?.mkdirSync !== "function" || typeof fs?.writeFileSync !== "function") {
       return;
     }
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    const dataDir = getDataDir();
+    const configFile = path.join(dataDir, "tmdb-config.json");
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
     }
-    const tmpFile = `${TMDB_CONFIG_FILE}.tmp`;
+    const tmpFile = `${configFile}.tmp`;
     fs.writeFileSync(
       tmpFile,
       JSON.stringify({ tmdbApiKey: key, updatedAt: Date.now() }, null, 2),
       "utf8"
     );
-    fs.renameSync(tmpFile, TMDB_CONFIG_FILE);
+    fs.renameSync(tmpFile, configFile);
   } catch {
     // Ephemeral/read-only runtimes (e.g., Cloudflare Workers) rely on memory + Supabase
   }

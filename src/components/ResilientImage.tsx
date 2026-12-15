@@ -195,7 +195,9 @@ export default function ResilientImage({
     return <>{fallbackNode ?? <div className="w-full h-full bg-[#1a1a1a]" />}</>;
   }
 
-  if (stage === 'direct') {
+  const hasValidNextDimensions = fill || (typeof width === 'number' && width > 0 && typeof height === 'number' && height > 0);
+
+  if (stage === 'direct' || !hasValidNextDimensions) {
     return (
       <img
         src={activeUrl}

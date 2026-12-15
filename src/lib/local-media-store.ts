@@ -8,9 +8,20 @@ import {
   normalizeMediaTypeValue,
 } from "./media-dedupe";
 
-const DATA_DIR = path.resolve(process.cwd(), ".data");
-const MEDIA_FILE = path.join(DATA_DIR, "media-catalog.json");
 let memoryMediaFallback: MediaItem[] = [];
+
+function getDataDir(): string {
+  try {
+    if (typeof process?.cwd === "function") {
+      return path.resolve(process.cwd(), ".data");
+    }
+  } catch {}
+  return "/tmp/.data";
+}
+
+function getMediaFile(): string {
+  return path.join(getDataDir(), "media-catalog.json");
+}
 
 export class DuplicateMediaError extends Error {
   existingItem: MediaItem;
@@ -22,8 +33,9 @@ export class DuplicateMediaError extends Error {
 }
 
 function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const dataDir = getDataDir();
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
   }
 }
 
@@ -98,10 +110,11 @@ function normalizeStoredItem(raw: any): MediaItem | null {
 
 export function readLocalMediaItems(): MediaItem[] {
   try {
-    if (typeof fs?.existsSync !== "function" || !fs.existsSync(MEDIA_FILE)) {
+    const mediaFile = getMediaFile();
+    if (typeof fs?.existsSync !== "function" || !fs.existsSync(mediaFile)) {
       return memoryMediaFallback;
     }
-    const raw = fs.readFileSync(MEDIA_FILE, "utf8");
+    const raw = fs.readFileSync(mediaFile, "utf8");
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return memoryMediaFallback;
     const items: MediaItem[] = [];
@@ -124,9 +137,10 @@ export function writeLocalMediaItems(items: MediaItem[]): void {
   memoryMediaFallback = items;
   try {
     ensureDataDir();
-    const tmpFile = `${MEDIA_FILE}.${process.pid}.tmp`;
+    const mediaFile = getMediaFile();
+    const tmpFile = `${mediaFile}.${process.pid}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(items, null, 2), "utf8");
-    fs.renameSync(tmpFile, MEDIA_FILE);
+    fs.renameSync(tmpFile, mediaFile);
   } catch {
     // Ephemeral/read-only runtimes (e.g., Cloudflare Workers) fall back to memoryMediaFallback
   }

@@ -358,7 +358,8 @@ async function resolveFromWikipedia(rawName: string): Promise<string | null> {
 }
 
 export async function GET(request: NextRequest) {
-  const rawName = request.nextUrl.searchParams.get("name") || "";
+  try {
+    const rawName = request.nextUrl.searchParams.get("name") || "";
   const cleanName = rawName.trim().slice(0, 120);
   const tmdbIdParam = (request.nextUrl.searchParams.get("tmdbId") || "").trim();
   const titleParam = (request.nextUrl.searchParams.get("title") || "").trim().slice(0, 160);
@@ -440,14 +441,21 @@ export async function GET(request: NextRequest) {
     setCached(cacheKey, null, null, NEGATIVE_CACHE_TTL_MS);
   }
 
-  return NextResponse.json(
-    { imageUrl, source, tmdbConfigured: Boolean(tmdbKey) },
-    {
-      headers: {
-        "Cache-Control": imageUrl
-          ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
-          : "no-store, no-cache, must-revalidate",
-      },
-    }
-  );
+    return NextResponse.json(
+      { imageUrl, source, tmdbConfigured: Boolean(tmdbKey) },
+      {
+        headers: {
+          "Cache-Control": imageUrl
+            ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+            : "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
+  } catch (err) {
+    console.warn("actor-photo route fallback:", err);
+    return NextResponse.json(
+      { imageUrl: null, source: null, tmdbConfigured: false },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
+  }
 }

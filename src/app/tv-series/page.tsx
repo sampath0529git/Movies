@@ -24,7 +24,12 @@ export const metadata: Metadata = {
 };
 
 async function TvSeriesContent() {
-  const initialMedia = await fetchCatalogInitialMedia("TV");
+  let initialMedia: Awaited<ReturnType<typeof fetchCatalogInitialMedia>> = [];
+  try {
+    initialMedia = await fetchCatalogInitialMedia("TV");
+  } catch (err) {
+    console.error("TvSeriesContent fetch fallback:", err);
+  }
   return <TvSeriesPageClient initialMedia={initialMedia} />;
 }
 

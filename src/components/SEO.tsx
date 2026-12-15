@@ -48,8 +48,9 @@ export default function SEO({ title, description, type = 'website', item, url, k
     ? (item.seoTitle || `Watch ${item.title} ${item.year ? `(${item.year})` : ''} Online Free | Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Show'} HD - ${siteName}`) 
     : (title ? `${title} | ${siteName}` : `Watch Free Movies Online HD | Moviezen Streaming TV Shows`);
 
+  const safeDescription = typeof item?.description === "string" ? item.description : "";
   const formattedDescription = item
-    ? (item.metaDescription || `100% Free! Watch ${item.title} ${item.year ? `(${item.year})` : ''} online in HD quality (1080p/720p). NO account required. ${item.description?.substring(0, 100) || defaultDescription}...`)
+    ? (item.metaDescription || `100% Free! Watch ${item.title} ${item.year ? `(${item.year})` : ''} online in HD quality (1080p/720p). NO account required. ${safeDescription.substring(0, 100) || defaultDescription}...`)
     : (description || defaultDescription);
 
   const defaultKeywords = [
@@ -62,13 +63,21 @@ export default function SEO({ title, description, type = 'website', item, url, k
     "stream tv shows", 
     "watch online free"
   ];
+  const safeGenres = Array.isArray(item?.genres)
+    ? item.genres.filter((g): g is string => typeof g === "string" && g.trim().length > 0)
+    : [];
+  const safeCast = Array.isArray(item?.cast)
+    ? item.cast.map((c) => String(c || "").trim()).filter(Boolean)
+    : typeof item?.cast === "string"
+      ? (item.cast as string).split(",").map((c) => c.trim()).filter(Boolean)
+      : [];
   const formattedKeywords = item 
-    ? (item.keywords && item.keywords.length > 0 ? item.keywords : ["watch " + item.title + " free online", item.title + " " + (item.year || "") + " full movie HD", "free streaming no signup", "no registration required", item.title + " 1080p free", "watch without geoblocking", (item.genres && item.genres.length > 0 ? item.genres[0] : item.genre) || ""].filter(Boolean))
+    ? (Array.isArray(item.keywords) && item.keywords.length > 0 ? item.keywords : ["watch " + item.title + " free online", item.title + " " + (item.year || "") + " full movie HD", "free streaming no signup", "no registration required", item.title + " 1080p free", "watch without geoblocking", (safeGenres[0] || item.genre) || ""].filter(Boolean))
     : (keywords || defaultKeywords);
 
   // Helper to convert duration string (e.g. "2h 30m" or "120m") to ISO 8601 duration
   const formatDuration = (durationStr?: string) => {
-    if (!durationStr) return undefined;
+    if (typeof durationStr !== "string" || !durationStr) return undefined;
     let hours = 0;
     let minutes = 0;
     
@@ -103,8 +112,7 @@ export default function SEO({ title, description, type = 'website', item, url, k
       const isMovie = item.type === 'MOVIE';
       const schemaType = isMovie ? 'Movie' : 'TVSeries';
       const parsedDuration = formatDuration(item.duration) || (isMovie ? "PT1H30M" : undefined);
-      const primaryGenre = item.genres && item.genres.length > 0 ? item.genres[0] : item.genre;
-      const allGenres = item.genres && item.genres.length > 0 ? item.genres : (item.genre ? [item.genre] : undefined);
+      const allGenres = safeGenres.length > 0 ? safeGenres : (item.genre ? [String(item.genre)] : undefined);
       
       schemaData = {
         "@context": "https://schema.org",
@@ -114,8 +122,8 @@ export default function SEO({ title, description, type = 'website', item, url, k
         "description": formattedDescription,
         ...(item.year && { "datePublished": `${item.year}-01-01` }),
         ...(allGenres && { "genre": allGenres }),
-        ...(item.cast && item.cast.length > 0 && {
-          "actor": item.cast.map(c => ({
+        ...(safeCast.length > 0 && {
+          "actor": safeCast.map(c => ({
             "@type": "Person",
             "name": c
           }))
