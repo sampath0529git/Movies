@@ -9,7 +9,7 @@ import {
   useSiteSettings,
   fetchFavoriteIds,
   toggleFavorite,
-} from '../firebase';
+} from '../supabase';
 import { useWatchlist } from '../services/watchlist';
 
 interface MediaContextValue {

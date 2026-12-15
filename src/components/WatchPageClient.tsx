@@ -4,7 +4,7 @@ import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import WatchView from '../views/WatchView';
 import { useAppContext } from './MediaContext';
-import { hydrateSiteSettingsCache, type SiteSettings } from '../firebase';
+import { hydrateSiteSettingsCache, type SiteSettings } from '../supabase';
 import type { MediaItem } from '../types';
 
 export function WatchPageClient({

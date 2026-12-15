@@ -11,7 +11,7 @@ import MovieCard from '../components/MovieCard';
 import SEO from '../components/SEO';
 import { optimizeImageUrl, isOptimizableImageSrc } from '../utils/image';
 import { getTrendingRegionLabel } from '../i18n';
-import { isMediaRecentlyDeleted } from '../firebase';
+import { isMediaRecentlyDeleted } from '../supabase';
 
 const AdBannerSlot = dynamic(() => import('../components/AdBannerSlot'), { ssr: false });
 

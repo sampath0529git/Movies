@@ -17,7 +17,7 @@ import {
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { saveReport, useSiteSettings, getMediaById, getMediaBySlug, type SiteSettings } from "../firebase";
+import { saveReport, useSiteSettings, getMediaById, getMediaBySlug, type SiteSettings } from "../supabase";
 import { useOptionalAppContext } from "../components/MediaContext";
 import VideoPlayerErrorBoundary from "../components/VideoPlayerErrorBoundary";
 import SEO from "../components/SEO";

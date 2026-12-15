@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { MediaCollection } from '../types';
-import { supabase, isUsingCustomSupabaseEnv } from '../firebase';
+import { supabase, isUsingCustomSupabaseEnv } from '../supabase';
 
 export const DEFAULT_COLLECTIONS: MediaCollection[] = [
   {

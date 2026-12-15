@@ -35,7 +35,7 @@ import {
   SupabaseDiagnostics,
   supabaseProjectHost,
   isUsingCustomSupabaseEnv,
-} from '../../firebase';
+} from '../../supabase';
 import { TelegramIcon, DiscordIcon, FacebookIcon } from '../SocialAlertLinks';
 import {
   SocialAlertConfig,

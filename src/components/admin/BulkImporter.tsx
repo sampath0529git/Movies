@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { MediaItem } from '../../types';
-import { saveMediaItem, updateMediaItem } from '../../firebase';
+import { saveMediaItem, updateMediaItem } from '../../supabase';
 import { findMatchingDuplicate, normalizeCanonicalTitle } from '../../lib/media-dedupe';
 import {
   POPULAR_TMDB_LANGUAGES,

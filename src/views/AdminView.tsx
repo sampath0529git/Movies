@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import toast from 'react-hot-toast';
-import { useMediaData, supabaseProjectHost, hasReachableSupabaseConfig, cleanupDuplicateMediaItems } from '../firebase';
+import { useMediaData, supabaseProjectHost, hasReachableSupabaseConfig, cleanupDuplicateMediaItems } from '../supabase';
 import { groupDuplicateMediaItems } from '../lib/media-dedupe';
 import { useCollections } from '../services/collections';
 import { useAppContext } from '../components/MediaContext';

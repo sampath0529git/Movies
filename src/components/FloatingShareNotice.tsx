@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Forward } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
-import { useSiteSettings } from '../firebase';
+import { useSiteSettings } from '../supabase';
 
 const DISMISS_STORAGE_KEY = 'moviezen_share_notice_dismissed';
 

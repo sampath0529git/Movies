@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { SiteSettings, sanitizeBannerCode, useSiteSettings } from '../firebase';
+import { SiteSettings, sanitizeBannerCode, useSiteSettings } from '../supabase';
 
 export type AdBannerSlotId = 'header' | 'watchTop' | 'watchBottom' | 'inFeed' | 'footer';
 

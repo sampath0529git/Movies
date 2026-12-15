@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useReportsData, updateReportStatus } from '../../firebase';
+import { useReportsData, updateReportStatus } from '../../supabase';
 import { ShieldAlert, CheckCircle, Clock, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 

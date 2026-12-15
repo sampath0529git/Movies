@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useCollectionsData, useMediaData } from '../firebase';
+import { useCollectionsData, useMediaData } from '../supabase';
 import { MovieCollection, MediaItem } from '../types';
 import { Layers, Sparkles, Film, Search, ArrowRight, Star, Clapperboard, ChevronRight } from 'lucide-react';
 import SEO from '../components/SEO';

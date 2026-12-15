@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { MediaItem } from "../types";
 import { useWatchlist } from "../services/watchlist";
-import { useAuth } from "../firebase";
+import { useAuth } from "../supabase";
 import { useRouter } from "next/navigation";
 import MovieCard from "../components/MovieCard";
 import Pagination from "../components/Pagination";

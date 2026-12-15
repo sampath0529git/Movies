@@ -4,12 +4,12 @@ import { MediaItem } from '../types';
 import {
   saveMediaItem,
   checkDuplicateMedia,
-  getCurrentFirebaseUser,
-  getFirebaseAuthLazy,
+  getCurrentAuthUser,
+  getActiveAuthBearerToken,
   supabase,
   isUsingCustomSupabaseEnv,
   mapSupabaseMedia,
-} from '../firebase';
+} from '../supabase';
 import { buildVidyMovieUrl, normalizeVidyEmbedInput } from './vidy';
 import { buildVidFastMovieUrl, normalizeVidFastEmbedInput } from './vidfast';
 import { buildEmbedMasterMovieUrl, normalizeEmbedMasterInput } from './embedmaster';
@@ -675,11 +675,11 @@ export async function syncNewReleases(options: {
   }
 }
 
-async function hasActiveFirebaseSession(): Promise<boolean> {
-  if (getCurrentFirebaseUser()) return true;
+async function hasActiveSupabaseSession(): Promise<boolean> {
+  if (getCurrentAuthUser()) return true;
   try {
-    const fbAuth = await getFirebaseAuthLazy();
-    return Boolean(fbAuth.currentUser);
+    const token = await getActiveAuthBearerToken();
+    return Boolean(token);
   } catch {
     return false;
   }
@@ -708,8 +708,8 @@ export async function runScheduledAutoReleaseSyncIfDue(
     return 0;
   }
 
-  const hasFbAuth = await hasActiveFirebaseSession();
-  if (!hasFbAuth) {
+  const hasSbAuth = await hasActiveSupabaseSession();
+  if (!hasSbAuth) {
     return 0;
   }
 

@@ -10,7 +10,7 @@ import { MediaItem } from "../types";
 import { useTranslation } from "react-i18next";
 import { useSearchParams, useRouter } from "next/navigation";
 import SEO from "../components/SEO";
-import { compareMediaByReleaseDateDesc, isMediaRecentlyDeleted } from "../firebase";
+import { compareMediaByReleaseDateDesc, isMediaRecentlyDeleted } from "../supabase";
 import {
   POPULAR_LANGUAGE_NAMES,
   OTHER_TMDB_LANGUAGE_NAMES,

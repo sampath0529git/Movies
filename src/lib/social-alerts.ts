@@ -1,6 +1,6 @@
 'use client';
 
-import { getCurrentFirebaseUser, getFirebaseAuthLazy } from '../firebase';
+import { getActiveAuthBearerToken } from '../supabase';
 
 export interface SocialAlertConfig {
   siteBaseUrl: string;
@@ -89,20 +89,7 @@ export function getConfiguredChannelFlags(config: SocialAlertConfig) {
 }
 
 async function getAdminAuthToken(): Promise<string | null> {
-  try {
-    let fbUser = getCurrentFirebaseUser();
-    if (!fbUser) {
-      const fbAuth = await getFirebaseAuthLazy();
-      fbUser = fbAuth.currentUser;
-    }
-    if (fbUser) {
-      return await fbUser.getIdToken();
-    }
-  } catch {
-    // ignore
-  }
-
-  return null;
+  return await getActiveAuthBearerToken();
 }
 
 export async function broadcastMovieAlert(

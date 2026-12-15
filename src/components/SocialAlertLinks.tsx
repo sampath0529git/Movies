@@ -3,7 +3,7 @@
 import React from 'react';
 import { BellRing } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { normalizeExternalUrl, SiteSettings } from '../firebase';
+import { normalizeExternalUrl, SiteSettings } from '../supabase';
 
 export function TelegramIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (

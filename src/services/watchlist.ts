@@ -3,11 +3,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { MediaItem } from "../types";
 import {
-  getCurrentFirebaseUser,
+  getCurrentAuthUser,
   supabase,
   isUsingCustomSupabaseEnv,
   mapSupabaseMedia,
-} from "../firebase";
+} from "../supabase";
 
 const STORAGE_KEY_PREFIX = "moviezen_watchlist_";
 const WATCHLIST_EVENT = "moviezen_watchlist_updated";
@@ -72,7 +72,7 @@ export async function fetchRemoteWatchlist(userId: string): Promise<string[]> {
  * Add item to watchlist
  */
 export async function addToWatchlist(item: MediaItem, user?: { id?: string; uid?: string } | null): Promise<boolean> {
-  const userId = user?.uid || user?.id || getCurrentFirebaseUser()?.uid;
+  const userId = user?.uid || user?.id || getCurrentAuthUser()?.uid;
 
   if (!userId) {
     throw new Error("Please sign in to save titles to your personal Watchlist");
@@ -107,7 +107,7 @@ export async function addToWatchlist(item: MediaItem, user?: { id?: string; uid?
  * Remove item from watchlist
  */
 export async function removeFromWatchlist(mediaItemId: string, user?: { id?: string; uid?: string } | null): Promise<boolean> {
-  const userId = user?.uid || user?.id || getCurrentFirebaseUser()?.uid;
+  const userId = user?.uid || user?.id || getCurrentAuthUser()?.uid;
 
   // 1. Optimistic local update
   const currentItems = getLocalWatchlist(userId);
@@ -130,7 +130,7 @@ export async function removeFromWatchlist(mediaItemId: string, user?: { id?: str
  * Toggle item in watchlist
  */
 export async function toggleWatchlist(item: MediaItem, user?: { id?: string; uid?: string } | null): Promise<boolean> {
-  const userId = user?.uid || user?.id || getCurrentFirebaseUser()?.uid;
+  const userId = user?.uid || user?.id || getCurrentAuthUser()?.uid;
 
   if (!userId) {
     throw new Error("Please sign in to save titles to your personal Watchlist");

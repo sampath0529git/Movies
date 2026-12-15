@@ -26,7 +26,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { signOutUser } from "../firebase";
+import { signOutUser } from "../supabase";
 import { useAppContext } from "./MediaContext";
 import { optimizeImageUrl, isOptimizableImageSrc } from "../utils/image";
 import { useTranslation } from "react-i18next";

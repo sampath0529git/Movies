@@ -3,7 +3,13 @@
 import toast from "react-hot-toast";
 import { X, ArrowRight, ChevronDown } from "lucide-react";
 import React, { useState, useEffect } from "react";
-import { saveFormSubmission, getFirebaseAuthLazy, ensureAuthInitialized, markAuthSessionHint } from "../firebase";
+import {
+  saveFormSubmission,
+  supabase,
+  hasReachableSupabaseConfig,
+  ensureAuthInitialized,
+  markAuthSessionHint,
+} from "../supabase";
 
 interface LoginModalProps {
   onClose: () => void;
@@ -28,26 +34,20 @@ export default function LoginModal({ onClose }: LoginModalProps) {
 
   const handleGoogleSignIn = async () => {
     try {
-      const [fbAuth, { signInWithPopup, GoogleAuthProvider }] = await Promise.all([
-        getFirebaseAuthLazy(),
-        import("firebase/auth"),
-      ]);
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(fbAuth, provider);
-      markAuthSessionHint(true);
-      toast.success("Signed in with Google!");
-      onClose();
-    } catch (error: any) {
-      console.error("Firebase Google Sign-In Error:", error);
-      if (window.self !== window.top) {
-        toast.error(
-          'Login popup may be blocked inside iframe. Please open the app in a new tab to sign in with Google.',
-        );
-      } else {
-        toast.error(
-          error?.message || "Failed to sign in with Google.",
-        );
+      if (!hasReachableSupabaseConfig) {
+        toast.error("Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.");
+        return;
       }
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: typeof window !== "undefined" ? window.location.href : undefined,
+        },
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      console.error("Supabase Google Sign-In Error:", error);
+      toast.error(error?.message || "Failed to sign in with Google.");
     }
   };
 
@@ -55,30 +55,46 @@ export default function LoginModal({ onClose }: LoginModalProps) {
     e.preventDefault();
     if (!usernameOrEmail.trim() || !isVerified) return;
 
+    if (!hasReachableSupabaseConfig) {
+      toast.error("Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const [
-        fbAuth,
-        { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile },
-      ] = await Promise.all([getFirebaseAuthLazy(), import("firebase/auth")]);
-
       if (mode === "register") {
-        const cred = await createUserWithEmailAndPassword(fbAuth, usernameOrEmail.trim(), password);
-        if (displayName.trim() && cred.user) {
-          await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => {});
+        const { data, error } = await supabase.auth.signUp({
+          email: usernameOrEmail.trim(),
+          password,
+          options: {
+            data: displayName.trim()
+              ? { full_name: displayName.trim(), display_name: displayName.trim() }
+              : undefined,
+          },
+        });
+        if (error) throw error;
+        if (data.session) {
+          markAuthSessionHint(true);
+          toast.success("Registration successful!");
+        } else {
+          toast.success("Registration successful! Check your email to confirm your account.");
         }
-        markAuthSessionHint(true);
-        toast.success("Registration successful!");
       } else {
-        await signInWithEmailAndPassword(fbAuth, usernameOrEmail.trim(), password);
-        markAuthSessionHint(true);
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: usernameOrEmail.trim(),
+          password,
+        });
+        if (error) throw error;
+        if (data.session) {
+          markAuthSessionHint(true);
+        }
         await saveFormSubmission(usernameOrEmail.trim()).catch(console.error);
         toast.success("Login successful!");
       }
       onClose();
     } catch (err: any) {
       console.error(err);
-      toast.error(err?.message || "Failed to authenticate with Firebase");
+      toast.error(err?.message || "Failed to authenticate");
     } finally {
       setIsSubmitting(false);
     }

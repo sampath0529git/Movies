@@ -21,7 +21,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import Hls from "hls.js";
-import { useSiteSettings } from "../firebase";
+import { useSiteSettings } from "../supabase";
 
 interface CustomVideoPlayerProps {
   videoUrl: string | null;

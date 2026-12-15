@@ -4,7 +4,7 @@ import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import { MediaItem } from "../../types";
 import { Edit2, Trash2, Search, Plus, Send, Loader2, Sparkles, CopyCheck, AlertTriangle } from "lucide-react";
-import { deleteMediaItem, cleanupDuplicateMediaItems } from "../../firebase";
+import { deleteMediaItem, cleanupDuplicateMediaItems } from "../../supabase";
 import { groupDuplicateMediaItems } from "../../lib/media-dedupe";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";

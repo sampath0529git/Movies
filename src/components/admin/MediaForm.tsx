@@ -9,7 +9,7 @@ import {
   uploadImageFile,
   checkDuplicateMedia,
   getMediaById,
-} from "../../firebase";
+} from "../../supabase";
 import { findMatchingDuplicate } from "../../lib/media-dedupe";
 import {
   POPULAR_LANGUAGE_NAMES,
