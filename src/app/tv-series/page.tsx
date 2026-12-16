@@ -4,7 +4,7 @@ import { TvSeriesPageClient } from "@/components/RouteWrappers";
 import { CatalogSkeleton } from "@/components/Skeletons";
 import { fetchCatalogInitialMedia } from "@/lib/server-media";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Top Free Online Movie Streaming Sites for TV Series",

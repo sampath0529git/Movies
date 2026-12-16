@@ -12,6 +12,7 @@ import { optimizeImageUrl } from '../utils/image';
 import ResilientImage from '../components/ResilientImage';
 import { getTrendingRegionLabel } from '../i18n';
 import { isMediaRecentlyDeleted } from '../supabase';
+import { fetchCachedSearch, getCachedClientSearch } from '../lib/client-search';
 
 const AdBannerSlot = dynamic(() => import('../components/AdBannerSlot'), { ssr: false });
 
@@ -93,21 +94,27 @@ export default function HomeView({
       return;
     }
 
+    const cached = getCachedClientSearch(q);
+    if (cached !== null) {
+      setRemoteSuggestions(cached);
+      setIsRemoteSearching(false);
+      return;
+    }
+
     const controller = new AbortController();
     setIsRemoteSearching(true);
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((res) => (res.ok ? res.json() : { results: [] }))
-        .then((data) => {
-          if (!controller.signal.aborted && Array.isArray(data?.results)) {
-            setRemoteSuggestions(data.results);
+      fetchCachedSearch(q, controller.signal)
+        .then((results) => {
+          if (!controller.signal.aborted) {
+            setRemoteSuggestions(results);
           }
         })
         .catch(() => {})
         .finally(() => {
           if (!controller.signal.aborted) setIsRemoteSearching(false);
         });
-    }, 220);
+    }, 400);
 
     return () => {
       clearTimeout(timer);

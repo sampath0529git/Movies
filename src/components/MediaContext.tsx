@@ -54,6 +54,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/movie/') ||
     pathname.startsWith('/tv/') ||
     pathname.startsWith('/watch/');
+  const isCollectionsRoute = pathname.startsWith('/collections');
   const requiresEagerAuth =
     pathname.startsWith('/admin') ||
     pathname.startsWith('/watchlist') ||
@@ -67,10 +68,10 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     isAuthoritative: isAuthoritativeCatalog,
     refresh,
     ensureLoaded,
-  } = useMediaData(500, {
+  } = useMediaData(48, {
     defer: isPreloadedCatalogRoute,
     onDemand: isWatchDetailRoute,
-    autoLoadAll: true,
+    autoLoadAll: isCollectionsRoute,
   });
   const { isAdmin, user, loading: authLoading } = useAuth({ eager: requiresEagerAuth });
   const { settings } = useSiteSettings();

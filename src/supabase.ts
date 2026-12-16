@@ -60,7 +60,113 @@ function setCachedMediaLookup(key: string, value: MediaItem | null) {
   }
 }
 
+const CLIENT_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+const CLIENT_CATALOG_STORAGE_KEY = 'moviezen_catalog_cache_v2';
+let cachedPublicCatalog: { items: MediaItem[]; hasMore: boolean; expiresAt: number } | null = null;
+const publicCatalogPageCache = new Map<
+  string,
+  { items: MediaItem[]; hasMore: boolean; expiresAt: number }
+>();
+const inFlightPublicCatalogPageFetches = new Map<
+  string,
+  Promise<{ items: MediaItem[]; hasMore: boolean } | null>
+>();
+let inFlightPublicCatalogFetch: Promise<MediaItem[] | null> | null = null;
+
+function readClientCatalogPageCache(
+  offset: number,
+  limit: number
+): { items: MediaItem[]; hasMore: boolean } | null {
+  const key = `${offset}:${limit}`;
+  const mem = publicCatalogPageCache.get(key);
+  if (mem && Date.now() < mem.expiresAt) {
+    return { items: mem.items, hasMore: mem.hasMore };
+  }
+  if (offset === 0 && typeof window !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem(`${CLIENT_CATALOG_STORAGE_KEY}_${key}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          Array.isArray(parsed.items) &&
+          typeof parsed.expiresAt === 'number' &&
+          Date.now() < parsed.expiresAt
+        ) {
+          publicCatalogPageCache.set(key, parsed);
+          return { items: parsed.items, hasMore: Boolean(parsed.hasMore) };
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function writeClientCatalogPageCache(
+  offset: number,
+  limit: number,
+  items: MediaItem[],
+  hasMore: boolean
+) {
+  const key = `${offset}:${limit}`;
+  const entry = { items, hasMore, expiresAt: Date.now() + CLIENT_CATALOG_CACHE_TTL_MS };
+  publicCatalogPageCache.set(key, entry);
+  if (offset === 0 && typeof window !== 'undefined') {
+    try {
+      sessionStorage.setItem(`${CLIENT_CATALOG_STORAGE_KEY}_${key}`, JSON.stringify(entry));
+    } catch {}
+  }
+}
+
+function readClientCatalogCache(): MediaItem[] | null {
+  if (cachedPublicCatalog && Date.now() < cachedPublicCatalog.expiresAt) {
+    return cachedPublicCatalog.items;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(CLIENT_CATALOG_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.items) && typeof parsed.expiresAt === 'number' && Date.now() < parsed.expiresAt) {
+      cachedPublicCatalog = {
+        items: parsed.items,
+        hasMore: Boolean(parsed.hasMore),
+        expiresAt: parsed.expiresAt,
+      };
+      return parsed.items;
+    }
+  } catch {}
+  return null;
+}
+
+function writeClientCatalogCache(items: MediaItem[], hasMore = false) {
+  const expiresAt = Date.now() + CLIENT_CATALOG_CACHE_TTL_MS;
+  cachedPublicCatalog = { items, hasMore, expiresAt };
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(CLIENT_CATALOG_STORAGE_KEY, JSON.stringify({ items, hasMore, expiresAt }));
+  } catch {
+    // Ignore QuotaExceededError on very large catalogs
+  }
+}
+
+export function clearClientCatalogCache() {
+  cachedPublicCatalog = null;
+  publicCatalogPageCache.clear();
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(CLIENT_CATALOG_STORAGE_KEY);
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(CLIENT_CATALOG_STORAGE_KEY)) {
+        sessionStorage.removeItem(k);
+      }
+    }
+  } catch {}
+}
+
 export function clearMediaClientCache(idOrSlug?: string) {
+  clearClientCatalogCache();
   if (!idOrSlug) {
     mediaDetailCache.clear();
     relatedMediaCache.clear();
@@ -609,13 +715,15 @@ export async function findExistingMediaItem(
     if (loadedMatch) return loadedMatch;
   }
 
-  // 2. Supabase lookup (single-field filters, limit(1)/limit(10) to avoid PGRST116)
+  // 2. Supabase lookup (lightweight columns + limit to avoid SELECT *)
   if (hasReachableSupabaseConfig) {
     try {
+      const DUPLICATE_CHECK_COLUMNS =
+        'id, title, type, year, custom_slug, tmdbId:subtitles->>tmdbId';
       if (cleanTmdb) {
         const { data: tmdbRows } = await supabase
           .from('media')
-          .select('*')
+          .select(DUPLICATE_CHECK_COLUMNS)
           .eq('type', normType)
           .filter('subtitles->>tmdbId', 'eq', cleanTmdb)
           .limit(5);
@@ -628,7 +736,7 @@ export async function findExistingMediaItem(
       if (cleanTitle) {
         const { data: titleRows } = await supabase
           .from('media')
-          .select('*')
+          .select(DUPLICATE_CHECK_COLUMNS)
           .eq('type', normType)
           .ilike('title', cleanTitle)
           .limit(10);
@@ -648,7 +756,7 @@ export async function findExistingMediaItem(
         if (anchorToken) {
           const { data: fuzzyRows } = await supabase
             .from('media')
-            .select('*')
+            .select(DUPLICATE_CHECK_COLUMNS)
             .eq('type', normType)
             .ilike('title', `%${anchorToken}%`)
             .limit(25);
@@ -667,7 +775,7 @@ export async function findExistingMediaItem(
       if (cleanSlug) {
         const { data: slugRows } = await supabase
           .from('media')
-          .select('*')
+          .select(DUPLICATE_CHECK_COLUMNS)
           .eq('custom_slug', cleanSlug)
           .eq('type', normType)
           .limit(5);
@@ -791,7 +899,9 @@ export async function saveMediaItem(
         const res = await supabase
           .from('media')
           .insert({ id: mediaId, ...payload })
-          .select()
+          .select(
+            'id, title, type, image_url, rating, year, quality, genre, country, network, description, cast_list, seasons, featured, trending, custom_slug, stream_url, subtitles, created_at'
+          )
           .limit(1);
         data = res.data?.[0] || null;
         error = res.error;
@@ -928,23 +1038,32 @@ export async function cleanupDuplicateMediaItems(): Promise<{
   const deletedTitles: string[] = [];
 
   if (hasReachableSupabaseConfig) {
-    // Load full records so we merge players/seasons/downloads before deleting duplicates
+    // Load explicit detail columns so we merge players/seasons/downloads before deleting duplicates
     const fullItems: MediaItem[] = [];
     const BATCH_SIZE = 500;
+    let useLegacyCols = false;
     for (let page = 0; page < 20; page++) {
       const from = page * BATCH_SIZE;
       const to = from + BATCH_SIZE - 1;
-      const { data, error } = await supabase
+      let res: any = await supabase
         .from('media')
-        .select('*')
+        .select((useLegacyCols ? DETAIL_MEDIA_COLUMNS_LEGACY : DETAIL_MEDIA_COLUMNS) as string)
         .order('created_at', { ascending: false })
         .range(from, to);
-      if (error) {
-        throw new Error(`Failed to scan Supabase for duplicates: ${error.message}`);
+      if (res.error && !useLegacyCols && isMissingColumnError(res.error)) {
+        useLegacyCols = true;
+        res = await supabase
+          .from('media')
+          .select(DETAIL_MEDIA_COLUMNS_LEGACY as string)
+          .order('created_at', { ascending: false })
+          .range(from, to);
       }
-      if (!Array.isArray(data) || data.length === 0) break;
-      fullItems.push(...data.map(mapSupabaseMedia));
-      if (data.length < BATCH_SIZE) break;
+      if (res.error) {
+        throw new Error(`Failed to scan Supabase for duplicates: ${res.error.message}`);
+      }
+      if (!Array.isArray(res.data) || res.data.length === 0) break;
+      fullItems.push(...res.data.map(mapSupabaseMedia));
+      if (res.data.length < BATCH_SIZE) break;
     }
 
     const groups = groupDuplicateMediaItems(fullItems);
@@ -1077,8 +1196,9 @@ export function useReportsData() {
       }
       const { data: rows, error: sbError } = await supabase
         .from('reports')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('id, user_id, media_item_id, reason, details, status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(200);
       if (sbError) {
         setError(sbError.message);
       } else if (rows) {
@@ -1259,41 +1379,79 @@ export function hydrateSiteSettingsCache(initialSettings?: SiteSettings | null) 
   }
 }
 
+const SETTINGS_SESSION_KEY = 'moviezen_site_settings_cache_v1';
+const SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;
+
 async function loadSiteSettingsOnce(force = false): Promise<SiteSettings> {
   if (!force && cachedSiteSettings) return cachedSiteSettings;
+  if (!force && typeof window !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem(SETTINGS_SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.settings && typeof parsed.expiresAt === 'number' && Date.now() < parsed.expiresAt) {
+          cachedSiteSettings = parsed.settings;
+          return cachedSiteSettings!;
+        }
+      }
+    } catch {}
+  }
   if (!force && siteSettingsFetchPromise) return siteSettingsFetchPromise;
 
   siteSettingsFetchPromise = (async () => {
-    const [apiResult, sbResult] = await Promise.allSettled([
-      typeof window !== 'undefined'
-        ? fetch('/api/settings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
-        : Promise.resolve(null),
-      isUsingCustomSupabaseEnv
-        ? supabase.from('settings').select('*').in('id', ['global', 'global_extended_v1'])
-        : Promise.resolve(null),
-    ]);
+    let apiSettings: SiteSettings = {};
+    let apiOk = false;
+
+    if (typeof window !== 'undefined') {
+      try {
+        const res = await fetch('/api/settings', force ? { cache: 'no-store' } : undefined);
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.settings) {
+            apiSettings = normalizeSiteSettingsRecord(json.settings);
+            apiOk = true;
+          }
+        }
+      } catch {}
+    }
 
     let sbGlobalSettings: SiteSettings = {};
     let sbExtendedSettings: SiteSettings = {};
-    if (sbResult.status === 'fulfilled' && sbResult.value && !sbResult.value.error && Array.isArray(sbResult.value.data)) {
-      const globalRow = sbResult.value.data.find((r: any) => r.id === 'global');
-      const extendedRow = sbResult.value.data.find((r: any) => r.id === 'global_extended_v1');
-      if (globalRow) {
-        sbGlobalSettings = normalizeSiteSettingsRecord(globalRow);
-      }
-      if (extendedRow && typeof extendedRow.ad_direct_link === 'string' && extendedRow.ad_direct_link.trim().startsWith('{')) {
-        try {
-          sbExtendedSettings = normalizeSiteSettingsRecord(JSON.parse(extendedRow.ad_direct_link));
-        } catch {
-          // ignore invalid JSON fallback
+    // Only query Supabase directly from the browser if /api/settings did not succeed or when force-refreshing in admin
+    if ((!apiOk || force) && isUsingCustomSupabaseEnv) {
+      try {
+        let sbRes: any = await supabase
+          .from('settings')
+          .select(
+            'id, ad_direct_link, telegram_link, discord_link, facebook_link, ad_banner_header, ad_banner_header_mobile, ad_banner_watch_top, ad_banner_watch_top_mobile, ad_banner_watch_bottom, ad_banner_watch_bottom_mobile, ad_banner_in_feed, ad_banner_in_feed_mobile, ad_banner_footer, ad_banner_footer_mobile, show_ad_placeholders'
+          )
+          .in('id', ['global', 'global_extended_v1']);
+        if (sbRes.error && isMissingColumnError(sbRes.error)) {
+          sbRes = await supabase
+            .from('settings')
+            .select('id, ad_direct_link')
+            .in('id', ['global', 'global_extended_v1']);
         }
-      }
+        if (!sbRes.error && Array.isArray(sbRes.data)) {
+          const globalRow = sbRes.data.find((r: any) => r.id === 'global');
+          const extendedRow = sbRes.data.find((r: any) => r.id === 'global_extended_v1');
+          if (globalRow) {
+            sbGlobalSettings = normalizeSiteSettingsRecord(globalRow);
+          }
+          if (
+            extendedRow &&
+            typeof extendedRow.ad_direct_link === 'string' &&
+            extendedRow.ad_direct_link.trim().startsWith('{')
+          ) {
+            try {
+              sbExtendedSettings = normalizeSiteSettingsRecord(JSON.parse(extendedRow.ad_direct_link));
+            } catch {
+              // ignore invalid JSON fallback
+            }
+          }
+        }
+      } catch {}
     }
-
-    const apiSettings: SiteSettings =
-      apiResult.status === 'fulfilled' && apiResult.value?.settings
-        ? normalizeSiteSettingsRecord(apiResult.value.settings)
-        : {};
 
     let resolved = mergeNonEmptySettings({}, sbGlobalSettings);
 
@@ -1310,6 +1468,10 @@ async function loadSiteSettingsOnce(force = false): Promise<SiteSettings> {
       };
     }
 
+    if (apiOk && timestampedSources.length === 0) {
+      resolved = mergeNonEmptySettings(resolved, apiSettings);
+    }
+
     if (typeof resolved.showAdPlaceholders !== 'boolean') {
       resolved.showAdPlaceholders = true;
     }
@@ -1318,6 +1480,14 @@ async function loadSiteSettingsOnce(force = false): Promise<SiteSettings> {
     }
 
     cachedSiteSettings = resolved;
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.setItem(
+          SETTINGS_SESSION_KEY,
+          JSON.stringify({ settings: resolved, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS })
+        );
+      } catch {}
+    }
     siteSettingsSubscribers.forEach((cb) => cb(resolved));
     return resolved;
   })().finally(() => {
@@ -1496,6 +1666,11 @@ export async function saveSiteSettings(settings: Partial<SiteSettings>) {
   }
 
   cachedSiteSettings = { ...(cachedSiteSettings || {}), ...settingsPayload, updatedAt };
+  if (typeof window !== 'undefined') {
+    try {
+      sessionStorage.removeItem(SETTINGS_SESSION_KEY);
+    } catch {}
+  }
   siteSettingsSubscribers.forEach((cb) => cb(cachedSiteSettings!));
   return true;
 }
@@ -1523,21 +1698,34 @@ async function fetchMediaByIdUncached(id: string): Promise<MediaItem | null> {
     }
   }
 
-  if (hasReachableSupabaseConfig) {
+  if (typeof window !== 'undefined') {
     try {
-      const { data } = await supabase.from('media').select('*').eq('id', id).limit(1);
-      if (data && data[0]) return mapSupabaseMedia(data[0]);
-    } catch (err) {
-      console.warn('Supabase getMediaById error:', err);
-    }
-  } else if (typeof window !== 'undefined') {
-    try {
-      const res = await fetch(`/api/media?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/media?id=${encodeURIComponent(id)}`);
       if (res.ok) {
         const json = await res.json();
         if (json?.item) return json.item;
       }
     } catch {}
+  }
+
+  if (hasReachableSupabaseConfig) {
+    try {
+      let res: any = await supabase
+        .from('media')
+        .select(DETAIL_MEDIA_COLUMNS)
+        .eq('id', id)
+        .maybeSingle();
+      if (res.error && isMissingColumnError(res.error)) {
+        res = await supabase
+          .from('media')
+          .select(DETAIL_MEDIA_COLUMNS_LEGACY)
+          .eq('id', id)
+          .maybeSingle();
+      }
+      if (res.data) return mapSupabaseMedia(res.data);
+    } catch (err) {
+      console.warn('Supabase getMediaById error:', err);
+    }
   }
 
   return null;
@@ -1577,21 +1765,34 @@ export async function checkDuplicateMedia(
 }
 
 async function fetchMediaBySlugUncached(slug: string): Promise<MediaItem | null> {
-  if (hasReachableSupabaseConfig) {
+  if (typeof window !== 'undefined') {
     try {
-      const { data } = await supabase.from('media').select('*').eq('custom_slug', slug).limit(1);
-      if (data && data[0]) return mapSupabaseMedia(data[0]);
-    } catch (err) {
-      console.warn('Supabase getMediaBySlug error:', err);
-    }
-  } else if (typeof window !== 'undefined') {
-    try {
-      const res = await fetch(`/api/media?slug=${encodeURIComponent(slug)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/media?slug=${encodeURIComponent(slug)}`);
       if (res.ok) {
         const json = await res.json();
         if (json?.item) return json.item;
       }
     } catch {}
+  }
+
+  if (hasReachableSupabaseConfig) {
+    try {
+      let res: any = await supabase
+        .from('media')
+        .select(DETAIL_MEDIA_COLUMNS)
+        .eq('custom_slug', slug)
+        .limit(1);
+      if (res.error && isMissingColumnError(res.error)) {
+        res = await supabase
+          .from('media')
+          .select(DETAIL_MEDIA_COLUMNS_LEGACY)
+          .eq('custom_slug', slug)
+          .limit(1);
+      }
+      if (res.data && res.data[0]) return mapSupabaseMedia(res.data[0]);
+    } catch (err) {
+      console.warn('Supabase getMediaBySlug error:', err);
+    }
   }
 
   if (WP_API_URL) {
@@ -1714,7 +1915,22 @@ export async function getRelatedMedia(
   const request = (async () => {
     let pool: MediaItem[] = [];
 
-    if (hasReachableSupabaseConfig) {
+    const clientCached = readClientCatalogCache();
+    if (clientCached && clientCached.length > 0) {
+      pool = clientCached;
+    } else if (typeof window !== 'undefined') {
+      try {
+        const res = await fetch('/api/media?offset=0&limit=60');
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.items)) {
+            pool = json.items;
+          }
+        }
+      } catch {}
+    }
+
+    if (pool.length === 0 && hasReachableSupabaseConfig) {
       try {
         const { data } = await supabase
           .from('media')
@@ -1804,7 +2020,22 @@ export async function getMediaByActor(actorName: string): Promise<MediaItem[]> {
   if (!target) return [];
 
   let sbItems: MediaItem[] = [];
-  if (hasReachableSupabaseConfig) {
+  let loadedFromApi = false;
+
+  if (typeof window !== 'undefined') {
+    try {
+      const res = await fetch(`/api/media?actor=${encodeURIComponent(actorName)}`);
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json?.items)) {
+          sbItems = json.items;
+          loadedFromApi = true;
+        }
+      }
+    } catch {}
+  }
+
+  if (!loadedFromApi && hasReachableSupabaseConfig) {
     try {
       const BATCH_SIZE = 500;
       for (let page = 0; page < 20; page++) {
@@ -1812,20 +2043,12 @@ export async function getMediaByActor(actorName: string): Promise<MediaItem[]> {
         const to = from + BATCH_SIZE - 1;
         const sbResult = await supabase
           .from('media')
-          .select(LIGHTWEIGHT_MEDIA_COLUMNS)
+          .select(ACTOR_MEDIA_COLUMNS)
           .order('created_at', { ascending: false })
           .range(from, to);
         if (sbResult.error || !Array.isArray(sbResult.data)) break;
         sbItems.push(...sbResult.data.map(mapSupabaseMedia));
         if (sbResult.data.length < BATCH_SIZE) break;
-      }
-    } catch {}
-  } else if (typeof window !== 'undefined') {
-    try {
-      const res = await fetch('/api/media', { cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json?.items)) sbItems = json.items;
       }
     } catch {}
   }
@@ -1838,7 +2061,7 @@ export async function getMediaByActor(actorName: string): Promise<MediaItem[]> {
   for (const item of allItems) {
     if (seen.has(item.id)) continue;
     if (item.status === 'Draft') continue;
-    if (findMatchingActorName(item.cast, target)) {
+    if (loadedFromApi || findMatchingActorName(item.cast, target)) {
       seen.add(item.id);
       matched.push(item);
     }
@@ -2009,42 +2232,125 @@ async function fetchFromWordPress(): Promise<MediaItem[]> {
   }
 }
 
-const LIGHTWEIGHT_MEDIA_COLUMNS =
+export const LIGHTWEIGHT_MEDIA_COLUMNS =
+  'id, title, type, image_url, rating, year, quality, genre, country, network, featured, trending, custom_slug, banner_url, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId';
+
+const LIGHTWEIGHT_MEDIA_COLUMNS_LEGACY =
+  'id, title, type, image_url, rating, year, quality, genre, country, network, featured, trending, custom_slug, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId';
+
+const ACTOR_MEDIA_COLUMNS =
+  'id, title, type, image_url, rating, year, quality, genre, country, network, cast_list, featured, trending, custom_slug, banner_url, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId';
+
+const DETAIL_MEDIA_COLUMNS =
+  'id, title, type, image_url, banner_url, rating, year, quality, genre, country, network, description, cast_list, seasons, featured, trending, custom_slug, stream_url, downloads, players, subtitles, created_at';
+
+const DETAIL_MEDIA_COLUMNS_LEGACY =
+  'id, title, type, image_url, rating, year, quality, genre, country, network, description, cast_list, seasons, featured, trending, custom_slug, stream_url, subtitles, created_at';
+
+const ADMIN_MEDIA_COLUMNS =
   'id, title, type, image_url, rating, year, quality, genre, country, network, description, cast_list, featured, trending, custom_slug, banner_url, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId, trailerUrl:subtitles->>trailerUrl';
 
 async function fetchSupabaseMediaBatch(
   from: number,
   to: number,
-  useWildcard: boolean
-): Promise<{ rows: any[]; error: any; usedWildcard: boolean }> {
-  const res = await supabase
+  useLegacy: boolean,
+  includeDrafts = false
+): Promise<{ rows: any[]; error: any; usedLegacy: boolean }> {
+  const columns: string = useLegacy
+    ? LIGHTWEIGHT_MEDIA_COLUMNS_LEGACY
+    : includeDrafts
+      ? ADMIN_MEDIA_COLUMNS
+      : LIGHTWEIGHT_MEDIA_COLUMNS;
+  const res: any = await supabase
     .from('media')
-    .select(useWildcard ? '*' : LIGHTWEIGHT_MEDIA_COLUMNS)
+    .select(columns)
     .order('created_at', { ascending: false })
     .range(from, to);
 
-  if (res.error && !useWildcard && isMissingColumnError(res.error)) {
+  if (res.error && !useLegacy && isMissingColumnError(res.error)) {
     const retry = await supabase
       .from('media')
-      .select('*')
+      .select(LIGHTWEIGHT_MEDIA_COLUMNS_LEGACY)
       .order('created_at', { ascending: false })
       .range(from, to);
     return {
       rows: Array.isArray(retry.data) ? retry.data : [],
       error: retry.error,
-      usedWildcard: true,
+      usedLegacy: true,
     };
   }
 
   return {
     rows: Array.isArray(res.data) ? res.data : [],
     error: res.error,
-    usedWildcard: useWildcard,
+    usedLegacy: useLegacy,
   };
 }
 
+async function fetchPublicCatalogViaApi(): Promise<MediaItem[] | null> {
+  if (typeof window === 'undefined') return null;
+  const cached = readClientCatalogCache();
+  if (cached) return cached;
+
+  if (inFlightPublicCatalogFetch) return inFlightPublicCatalogFetch;
+
+  inFlightPublicCatalogFetch = (async () => {
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || '';
+      const res = await fetch(`${apiBase}/api/media`);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!Array.isArray(json?.items)) return null;
+      writeClientCatalogCache(json.items, false);
+      return json.items as MediaItem[];
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    inFlightPublicCatalogFetch = null;
+  });
+
+  return inFlightPublicCatalogFetch;
+}
+
+async function fetchPublicCatalogPageViaApi(
+  offset: number,
+  limit: number
+): Promise<{ items: MediaItem[]; hasMore: boolean } | null> {
+  if (typeof window === 'undefined') return null;
+  const cached = readClientCatalogPageCache(offset, limit);
+  if (cached) return cached;
+
+  const key = `${offset}:${limit}`;
+  const inFlight = inFlightPublicCatalogPageFetches.get(key);
+  if (inFlight) return inFlight;
+
+  const request = (async () => {
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || '';
+      const res = await fetch(`${apiBase}/api/media?offset=${offset}&limit=${limit}`);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!Array.isArray(json?.items)) return null;
+      const pageResult = {
+        items: json.items as MediaItem[],
+        hasMore: Boolean(json?.hasMore),
+      };
+      writeClientCatalogPageCache(offset, limit, pageResult.items, pageResult.hasMore);
+      return pageResult;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    inFlightPublicCatalogPageFetches.delete(key);
+  });
+
+  inFlightPublicCatalogPageFetches.set(key, request);
+  return request;
+}
+
 export function useMediaData(
-  pageSize = 500,
+  pageSize = 48,
   options?: {
     defer?: boolean;
     onDemand?: boolean;
@@ -2071,7 +2377,7 @@ export function useMediaData(
   const fetchGenerationRef = useRef(0);
 
   const fetchMedia = useCallback(
-    async (isLoadMore = false) => {
+    async (isLoadMore = false, forceBypassCache = false) => {
       if (inFlightRef.current && isLoadMore) return;
       inFlightRef.current = true;
       const myGeneration = isLoadMore ? fetchGenerationRef.current : ++fetchGenerationRef.current;
@@ -2080,6 +2386,75 @@ export function useMediaData(
         if (isLoadMore) setLoadingMore(true);
         else setLoading(true);
         setError(null);
+
+        // Public catalog reads go through cached /api/media (server + CDN + sessionStorage cache)
+        // with pagination (?offset=...&limit=...) so we never fetch the entire catalog unless autoLoadAll is requested.
+        if (!includeDrafts && typeof window !== 'undefined') {
+          if (forceBypassCache) {
+            clearClientCatalogCache();
+          }
+
+          if (autoLoadAll && !isLoadMore) {
+            const [apiItems, wpItems] = await Promise.all([
+              fetchPublicCatalogViaApi(),
+              WP_API_URL ? fetchFromWordPress() : Promise.resolve([]),
+            ]);
+
+            if (myGeneration !== fetchGenerationRef.current) return;
+
+            if (apiItems !== null) {
+              const combinedRaw = [...apiItems, ...wpItems]
+                .filter((item) => !isMediaRecentlyDeleted(item.id))
+                .sort(compareMediaByReleaseDateDesc);
+              const combined = deduplicateMediaList(combinedRaw);
+
+              recordSessionMediaItems(combined);
+              setData(combined);
+              setHasMore(false);
+              setIsAuthoritative(true);
+              hasLoadedOnceRef.current = true;
+              pageRef.current = 0;
+              setPage(0);
+              return;
+            }
+          } else if (!autoLoadAll) {
+            const targetPage = isLoadMore ? pageRef.current + 1 : 0;
+            const offset = targetPage * pageSize;
+            const [apiPage, wpItems] = await Promise.all([
+              fetchPublicCatalogPageViaApi(offset, pageSize),
+              !isLoadMore && WP_API_URL ? fetchFromWordPress() : Promise.resolve([]),
+            ]);
+
+            if (myGeneration !== fetchGenerationRef.current) return;
+
+            if (apiPage !== null) {
+              const pageItems = [...apiPage.items, ...wpItems]
+                .filter((item) => !isMediaRecentlyDeleted(item.id))
+                .sort(compareMediaByReleaseDateDesc);
+              recordSessionMediaItems(pageItems);
+
+              if (isLoadMore) {
+                setData((prev) => {
+                  const existingIds = new Set(prev.map((p) => p.id));
+                  const next = pageItems.filter((item) => !existingIds.has(item.id));
+                  return deduplicateMediaList([...prev, ...next]).sort(compareMediaByReleaseDateDesc);
+                });
+                pageRef.current = targetPage;
+                setPage(targetPage);
+              } else {
+                const combined = deduplicateMediaList(pageItems);
+                setData(combined);
+                pageRef.current = 0;
+                setPage(0);
+                hasLoadedOnceRef.current = true;
+              }
+
+              setHasMore(apiPage.hasMore);
+              setIsAuthoritative(!apiPage.hasMore);
+              return;
+            }
+          }
+        }
 
         if (!hasReachableSupabaseConfig) {
           const [apiRes, wpItems] = await Promise.all([
@@ -2117,12 +2492,12 @@ export function useMediaData(
         const to = from + pageSize - 1;
 
         const [sbBatch, wpItems] = await Promise.all([
-          fetchSupabaseMediaBatch(from, to, useWildcardRef.current),
+          fetchSupabaseMediaBatch(from, to, useWildcardRef.current, includeDrafts),
           !isLoadMore && WP_API_URL ? fetchFromWordPress() : Promise.resolve([]),
         ]);
 
         if (myGeneration !== fetchGenerationRef.current) return;
-        useWildcardRef.current = sbBatch.usedWildcard;
+        useWildcardRef.current = sbBatch.usedLegacy;
 
         if (sbBatch.error) {
           setError(sbBatch.error.message || 'Failed to load media from Supabase');
@@ -2170,10 +2545,11 @@ export function useMediaData(
             const nextBatch = await fetchSupabaseMediaBatch(
               nextFrom,
               nextTo,
-              useWildcardRef.current
+              useWildcardRef.current,
+              includeDrafts
             );
             if (myGeneration !== fetchGenerationRef.current) break;
-            useWildcardRef.current = nextBatch.usedWildcard;
+            useWildcardRef.current = nextBatch.usedLegacy;
 
             if (nextBatch.error) {
               setError(nextBatch.error.message || 'Failed to load additional media');
@@ -2245,7 +2621,13 @@ export function useMediaData(
   }, [includeDrafts]);
 
   useEffect(() => {
-    if (onDemand || hasLoadedOnceRef.current) return;
+    if (onDemand) return;
+    if (hasLoadedOnceRef.current) {
+      if (autoLoadAll && hasMore && !isAuthoritative && !inFlightRef.current) {
+        fetchMedia(false);
+      }
+      return;
+    }
     if (!defer) {
       fetchMedia(false);
       return;
@@ -2271,7 +2653,7 @@ export function useMediaData(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [pageSize, defer, onDemand, fetchMedia]);
+  }, [pageSize, defer, onDemand, autoLoadAll, hasMore, isAuthoritative, fetchMedia]);
 
   const loadMore = useCallback(() => {
     if (!loadingMore && hasMore) {
@@ -2280,12 +2662,13 @@ export function useMediaData(
   }, [loadingMore, hasMore, fetchMedia]);
 
   const ensureLoaded = useCallback(() => {
-    if (!hasLoadedOnceRef.current && !inFlightRef.current) {
+    if (inFlightRef.current) return;
+    if (!hasLoadedOnceRef.current || (autoLoadAll && hasMore && !isAuthoritative)) {
       fetchMedia(false);
     }
-  }, [fetchMedia]);
+  }, [autoLoadAll, hasMore, isAuthoritative, fetchMedia]);
 
-  const refresh = useCallback(() => fetchMedia(false), [fetchMedia]);
+  const refresh = useCallback(() => fetchMedia(false, true), [fetchMedia]);
 
   return {
     data,
@@ -2304,14 +2687,48 @@ export function useCollectionsData() {
   const [data, setData] = useState<MovieCollection[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchCollections = useCallback(async () => {
+  const fetchCollections = useCallback(async (force = false) => {
     setLoading(true);
+    if (!force && typeof window !== 'undefined') {
+      try {
+        const storedTs = Number(localStorage.getItem('moviezen_collections_ts') || 0);
+        const stored = localStorage.getItem('moviezen_collections');
+        if (stored && storedTs && Date.now() - storedTs < 5 * 60 * 1000) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setData(parsed);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {}
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const res = await fetch('/api/collections');
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.collections) && json.collections.length > 0) {
+            setData(json.collections);
+            try {
+              localStorage.setItem('moviezen_collections', JSON.stringify(json.collections));
+              localStorage.setItem('moviezen_collections_ts', String(Date.now()));
+            } catch {}
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {}
+    }
+
     if (hasReachableSupabaseConfig) {
       try {
         const { data: rows, error } = await supabase
           .from('collections')
-          .select('*')
-          .order('created_at', { ascending: false });
+          .select('id, title, slug, description, backdrop_url, poster_url, category, featured, item_ids, created_at, updated_at')
+          .order('created_at', { ascending: false })
+          .limit(200);
 
         if (!error && rows && rows.length > 0) {
           const mapped: MovieCollection[] = rows.map((d: any) => ({
@@ -2330,6 +2747,7 @@ export function useCollectionsData() {
           setData(mapped);
           if (typeof window !== 'undefined') {
             localStorage.setItem('moviezen_collections', JSON.stringify(mapped));
+            localStorage.setItem('moviezen_collections_ts', String(Date.now()));
           }
           setLoading(false);
           return;
@@ -2384,9 +2802,15 @@ export function useCollectionsData() {
       const next = exists ? prev.map((c) => (c.id === item.id ? item : c)) : [item, ...prev];
       if (typeof window !== 'undefined') {
         localStorage.setItem('moviezen_collections', JSON.stringify(next));
+        localStorage.setItem('moviezen_collections_ts', String(Date.now()));
       }
       return next;
     });
+    getActiveAuthBearerToken().then((token) => {
+      if (token) {
+        fetch('/api/collections', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
+    }).catch(() => {});
   };
 
   const deleteCollection = async (id: string) => {
@@ -2398,12 +2822,20 @@ export function useCollectionsData() {
       const next = prev.filter((c) => c.id !== id);
       if (typeof window !== 'undefined') {
         localStorage.setItem('moviezen_collections', JSON.stringify(next));
+        localStorage.setItem('moviezen_collections_ts', String(Date.now()));
       }
       return next;
     });
+    getActiveAuthBearerToken().then((token) => {
+      if (token) {
+        fetch('/api/collections', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
+    }).catch(() => {});
   };
 
-  return { data, loading, refresh: fetchCollections, saveCollection, deleteCollection };
+  const refreshCollections = useCallback(() => fetchCollections(true), [fetchCollections]);
+
+  return { data, loading, refresh: refreshCollections, saveCollection, deleteCollection };
 }
 
 export function useBlogData() {
@@ -2416,8 +2848,9 @@ export function useBlogData() {
       try {
         const { data: rows } = await supabase
           .from('blog_posts')
-          .select('*')
-          .order('created_at', { ascending: false });
+          .select('id, title, slug, content, excerpt, image_url, created_at')
+          .order('created_at', { ascending: false })
+          .limit(100);
         if (rows) {
           setData(
             rows.map((d: any) => ({

@@ -9,21 +9,36 @@ import { readLocalMediaItems, findLocalMediaItem } from "./local-media-store";
 import { deduplicateMediaList } from "./media-dedupe";
 
 const DEAD_PLACEHOLDER_SUPABASE_HOST = "haeospomrrhjhkyxyfpq.supabase.co";
-const SERVER_POOL_CACHE_TTL_MS = 30_000;
-const SERVER_ITEM_CACHE_TTL_MS = 30_000;
+const SERVER_POOL_CACHE_TTL_MS = 300_000;
+const SERVER_ITEM_CACHE_TTL_MS = 300_000;
+const SERVER_COLLECTIONS_CACHE_TTL_MS = 300_000;
+const SERVER_ACTOR_CACHE_TTL_MS = 300_000;
 
 let supabaseUnhealthyUntil = 0;
 let serverPoolCache: { items: MediaItem[]; expiresAt: number } | null = null;
 let inFlightPoolPromise: Promise<MediaItem[]> | null = null;
 const serverItemCache = new Map<string, { item: MediaItem; expiresAt: number }>();
+let serverCollectionsCache: { items: any[]; expiresAt: number } | null = null;
+let inFlightCollectionsPromise: Promise<any[]> | null = null;
+const serverActorCache = new Map<string, { items: MediaItem[]; expiresAt: number }>();
+let serverSiteSettingsMemoryCache: { settings: Record<string, any>; expiresAt: number } | null = null;
 
 export function invalidateServerMediaCache(idOrSlug?: string) {
   serverPoolCache = null;
+  serverActorCache.clear();
   if (idOrSlug) {
     serverItemCache.delete(idOrSlug);
   } else {
     serverItemCache.clear();
   }
+}
+
+export function invalidateServerCollectionsCache() {
+  serverCollectionsCache = null;
+}
+
+export function invalidateServerSiteSettingsCache() {
+  serverSiteSettingsMemoryCache = null;
 }
 
 export function hasCustomServerSupabaseEnv(): boolean {
@@ -226,6 +241,20 @@ function mapSupabaseMediaFull(d: any): MediaItem {
   };
 }
 
+const SERVER_DETAIL_MEDIA_COLUMNS =
+  "id, title, type, image_url, banner_url, rating, year, quality, genre, country, network, description, cast_list, seasons, featured, trending, custom_slug, stream_url, downloads, players, subtitles, created_at";
+const SERVER_DETAIL_MEDIA_COLUMNS_LEGACY =
+  "id, title, type, image_url, rating, year, quality, genre, country, network, description, cast_list, seasons, featured, trending, custom_slug, stream_url, subtitles, created_at";
+const SERVER_COLLECTION_COLUMNS =
+  "id, title, slug, description, backdrop_url, poster_url, category, featured, item_ids, created_at, updated_at";
+const SERVER_SETTINGS_COLUMNS =
+  "id, ad_direct_link, telegram_link, discord_link, facebook_link, ad_banner_header, ad_banner_header_mobile, ad_banner_watch_top, ad_banner_watch_top_mobile, ad_banner_watch_bottom, ad_banner_watch_bottom_mobile, ad_banner_in_feed, ad_banner_in_feed_mobile, ad_banner_footer, ad_banner_footer_mobile, show_ad_placeholders";
+
+function isMissingServerColumnError(err: any): boolean {
+  const msg = String(err?.message || err?.details || "").toLowerCase();
+  return msg.includes("column") && (msg.includes("schema cache") || msg.includes("does not exist"));
+}
+
 export const fetchMediaItemForSEO = cache(async (idOrSlug: string): Promise<MediaItem | null> => {
   try {
     const clean = String(idOrSlug || "").trim();
@@ -239,18 +268,44 @@ export const fetchMediaItemForSEO = cache(async (idOrSlug: string): Promise<Medi
     let found: MediaItem | null = null;
 
     if (hasCustomServerSupabaseEnv()) {
-      const bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
-        supabase.from("media").select("*").eq("custom_slug", clean).limit(1)
+      let bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
+        supabase
+          .from("media")
+          .select(SERVER_DETAIL_MEDIA_COLUMNS)
+          .eq("custom_slug", clean)
+          .limit(1)
       );
+      if (bySlugRes?.error && isMissingServerColumnError(bySlugRes.error)) {
+        bySlugRes = await runSupabaseWithTimeout(async (supabase) =>
+          supabase
+            .from("media")
+            .select(SERVER_DETAIL_MEDIA_COLUMNS_LEGACY)
+            .eq("custom_slug", clean)
+            .limit(1)
+        );
+      }
       if (bySlugRes?.data && bySlugRes.data[0]) {
         found = mapSupabaseMediaFull(bySlugRes.data[0]);
       }
       if (!found && !shouldSkipServerSupabase()) {
-        const byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
-          supabase.from("media").select("*").eq("id", clean).limit(1)
+        let byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
+          supabase
+            .from("media")
+            .select(SERVER_DETAIL_MEDIA_COLUMNS)
+            .eq("id", clean)
+            .maybeSingle()
         );
-        if (byIdRes?.data && byIdRes.data[0]) {
-          found = mapSupabaseMediaFull(byIdRes.data[0]);
+        if (byIdRes?.error && isMissingServerColumnError(byIdRes.error)) {
+          byIdRes = await runSupabaseWithTimeout(async (supabase) =>
+            supabase
+              .from("media")
+              .select(SERVER_DETAIL_MEDIA_COLUMNS_LEGACY)
+              .eq("id", clean)
+              .maybeSingle()
+          );
+        }
+        if (byIdRes?.data) {
+          found = mapSupabaseMediaFull(byIdRes.data);
         }
       }
     }
@@ -273,11 +328,77 @@ export const fetchMediaItemForSEO = cache(async (idOrSlug: string): Promise<Medi
   }
 });
 
+export async function fetchAllCollectionsForServer(): Promise<any[]> {
+  if (serverCollectionsCache && Date.now() < serverCollectionsCache.expiresAt) {
+    return serverCollectionsCache.items;
+  }
+
+  if (inFlightCollectionsPromise) {
+    return inFlightCollectionsPromise;
+  }
+
+  inFlightCollectionsPromise = (async () => {
+    try {
+      if (!hasCustomServerSupabaseEnv()) {
+        return [];
+      }
+
+      const res: any = await runSupabaseWithTimeout(
+        async (supabase) =>
+          supabase
+            .from("collections")
+            .select(SERVER_COLLECTION_COLUMNS)
+            .order("created_at", { ascending: false })
+            .limit(200),
+        6000
+      );
+
+      if (res && !res.error && Array.isArray(res.data)) {
+        const mapped = res.data.map((d: any) => ({
+          id: d.id,
+          title: d.title,
+          slug: d.slug,
+          description: d.description || "",
+          backdropUrl: d.backdrop_url || "",
+          posterUrl: d.poster_url || "",
+          category: d.category || "Curated",
+          featured: Boolean(d.featured),
+          itemIds: Array.isArray(d.item_ids) ? d.item_ids : [],
+          createdAt: d.created_at,
+          updatedAt: d.updated_at,
+        }));
+        serverCollectionsCache = {
+          items: mapped,
+          expiresAt: Date.now() + SERVER_COLLECTIONS_CACHE_TTL_MS,
+        };
+        return mapped;
+      }
+
+      return serverCollectionsCache?.items || [];
+    } catch (err) {
+      console.warn("fetchAllCollectionsForServer fallback:", err);
+      return serverCollectionsCache?.items || [];
+    }
+  })().finally(() => {
+    inFlightCollectionsPromise = null;
+  });
+
+  return inFlightCollectionsPromise;
+}
+
 export async function fetchCollectionForSEO(slugOrId: string): Promise<any | null> {
   try {
+    const cachedList = await fetchAllCollectionsForServer();
+    const fromList = cachedList.find((c) => c.slug === slugOrId || c.id === slugOrId);
+    if (fromList) return fromList;
+
     if (hasCustomServerSupabaseEnv()) {
       const bySlugRes: any = await runSupabaseWithTimeout(async (supabase) =>
-        supabase.from("collections").select("*").eq("slug", slugOrId).limit(1)
+        supabase
+          .from("collections")
+          .select(SERVER_COLLECTION_COLUMNS)
+          .eq("slug", slugOrId)
+          .limit(1)
       );
       if (bySlugRes?.data && bySlugRes.data[0]) {
         const bySlug = bySlugRes.data[0];
@@ -295,10 +416,14 @@ export async function fetchCollectionForSEO(slugOrId: string): Promise<any | nul
       }
       if (!shouldSkipServerSupabase()) {
         const byIdRes: any = await runSupabaseWithTimeout(async (supabase) =>
-          supabase.from("collections").select("*").eq("id", slugOrId).limit(1)
+          supabase
+            .from("collections")
+            .select(SERVER_COLLECTION_COLUMNS)
+            .eq("id", slugOrId)
+            .maybeSingle()
         );
-        if (byIdRes?.data && byIdRes.data[0]) {
-          const byId = byIdRes.data[0];
+        if (byIdRes?.data) {
+          const byId = byIdRes.data;
           return {
             id: byId.id,
             title: byId.title,
@@ -364,7 +489,7 @@ function toSummaryMediaItem(raw: any): MediaItem {
     country: raw.country || "",
     network: raw.network || "",
     language: raw.language || extra.language || "",
-    description: raw.description || "",
+    description: "",
     slug: raw.custom_slug || raw.slug || "",
     tmdbId: raw.tmdbId || raw.tmdb_id || extra.tmdbId || "",
     isUpcoming: parseBooleanFlag(raw.is_upcoming ?? raw.isUpcoming ?? extra.isUpcoming),
@@ -408,7 +533,9 @@ function compareServerMediaDesc(a: MediaItem, b: MediaItem): number {
 }
 
 const SERVER_LIGHTWEIGHT_COLUMNS =
-  "id, title, type, image_url, banner_url, rating, year, quality, genre, country, network, description, custom_slug, featured, trending, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId";
+  "id, title, type, image_url, banner_url, rating, year, quality, genre, country, network, custom_slug, featured, trending, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId";
+const SERVER_LIGHTWEIGHT_COLUMNS_LEGACY =
+  "id, title, type, image_url, rating, year, quality, genre, country, network, custom_slug, featured, trending, created_at, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId";
 
 async function fetchAllSupabaseMediaPool(): Promise<{ ok: boolean; items: MediaItem[] }> {
   if (!hasCustomServerSupabaseEnv()) {
@@ -418,7 +545,7 @@ async function fetchAllSupabaseMediaPool(): Promise<{ ok: boolean; items: MediaI
   const BATCH_SIZE = 500;
   const MAX_PAGES = 20;
   const allRows: any[] = [];
-  let useWildcardFallback = false;
+  let useLegacyFallback = false;
   let hadError = false;
 
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -429,19 +556,19 @@ async function fetchAllSupabaseMediaPool(): Promise<{ ok: boolean; items: MediaI
       async (supabase) =>
         supabase
           .from("media")
-          .select(useWildcardFallback ? "*" : SERVER_LIGHTWEIGHT_COLUMNS)
+          .select((useLegacyFallback ? SERVER_LIGHTWEIGHT_COLUMNS_LEGACY : SERVER_LIGHTWEIGHT_COLUMNS) as string)
           .order("created_at", { ascending: false })
           .range(from, to),
       6000
     );
 
-    if (res?.error && !useWildcardFallback) {
-      useWildcardFallback = true;
+    if (res?.error && !useLegacyFallback && isMissingServerColumnError(res.error)) {
+      useLegacyFallback = true;
       res = await runSupabaseWithTimeout(
         async (supabase) =>
           supabase
             .from("media")
-            .select("*")
+            .select(SERVER_LIGHTWEIGHT_COLUMNS_LEGACY)
             .order("created_at", { ascending: false })
             .range(from, to),
         6000
@@ -524,6 +651,95 @@ export async function fetchSharedMediaPool(): Promise<MediaItem[]> {
   return inFlightPoolPromise;
 }
 
+function normalizeServerActorName(name: string): string {
+  try {
+    return decodeURIComponent(name || "")
+      .toLowerCase()
+      .replace(/[-_]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  } catch {
+    return String(name || "")
+      .toLowerCase()
+      .replace(/[-_]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+}
+
+export async function fetchActorMediaForServer(actorName: string): Promise<MediaItem[]> {
+  const target = normalizeServerActorName(actorName);
+  if (!target) return [];
+
+  const cached = serverActorCache.get(target);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.items;
+  }
+
+  const matched: MediaItem[] = [];
+  const seenIds = new Set<string>();
+
+  if (hasCustomServerSupabaseEnv()) {
+    const BATCH_SIZE = 500;
+    const MAX_PAGES = 20;
+    const ACTOR_COLUMNS =
+      "id, title, type, image_url, banner_url, rating, year, quality, genre, country, network, custom_slug, featured, trending, created_at, cast_list, releaseDate:subtitles->>releaseDate, duration:subtitles->>duration, isUpcoming:subtitles->isUpcoming, itemStatus:subtitles->>status, language:subtitles->>language, itemGenres:subtitles->genres, tmdbId:subtitles->>tmdbId";
+
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const from = page * BATCH_SIZE;
+      const to = from + BATCH_SIZE - 1;
+      const res: any = await runSupabaseWithTimeout(
+        async (supabase) =>
+          supabase
+            .from("media")
+            .select(ACTOR_COLUMNS)
+            .order("created_at", { ascending: false })
+            .range(from, to),
+        6000
+      );
+      if (!res || res.error || !Array.isArray(res.data)) break;
+
+      for (const row of res.data) {
+        const castArr = Array.isArray(row.cast_list) ? row.cast_list : [];
+        const hasActor = castArr.some(
+          (member: unknown) =>
+            typeof member === "string" && normalizeServerActorName(member) === target
+        );
+        if (!hasActor) continue;
+        const summary = toSummaryMediaItem(row);
+        if (summary.status === "Draft" || seenIds.has(summary.id)) continue;
+        summary.cast = castArr;
+        seenIds.add(summary.id);
+        matched.push(summary);
+      }
+
+      if (res.data.length < BATCH_SIZE) break;
+    }
+  }
+
+  for (const localItem of readLocalMediaItems()) {
+    if (localItem.status === "Draft" || seenIds.has(localItem.id)) continue;
+    const castArr = Array.isArray(localItem.cast) ? localItem.cast : [];
+    const hasActor = castArr.some(
+      (member) => typeof member === "string" && normalizeServerActorName(member) === target
+    );
+    if (hasActor) {
+      seenIds.add(localItem.id);
+      matched.push(localItem);
+    }
+  }
+
+  const sorted = deduplicateMediaList(matched).sort(compareServerMediaDesc);
+  if (serverActorCache.size > 200) {
+    serverActorCache.clear();
+  }
+  serverActorCache.set(target, {
+    items: sorted,
+    expiresAt: Date.now() + SERVER_ACTOR_CACHE_TTL_MS,
+  });
+  return sorted;
+}
+
 export async function fetchHomeTrendingMedia(): Promise<MediaItem[]> {
   try {
     const pool = await fetchSharedMediaPool();
@@ -537,14 +753,35 @@ export async function fetchHomeTrendingMedia(): Promise<MediaItem[]> {
   }
 }
 
-export async function fetchCatalogInitialMedia(typeFilter?: "MOVIE" | "TV"): Promise<MediaItem[]> {
+export async function fetchCatalogInitialMedia(
+  typeFilter?: "MOVIE" | "TV",
+  limit = 32
+): Promise<MediaItem[]> {
   try {
     const pool = await fetchSharedMediaPool();
-    return typeFilter ? pool.filter((m) => m.type === typeFilter) : pool;
+    const filtered = typeFilter ? pool.filter((m) => m.type === typeFilter) : pool;
+    return limit > 0 ? filtered.slice(0, limit) : filtered;
   } catch (err) {
     console.warn("fetchCatalogInitialMedia fallback:", err);
     return [];
   }
+}
+
+export async function fetchPaginatedMediaPool(options: {
+  type?: "MOVIE" | "TV";
+  offset?: number;
+  limit?: number;
+}): Promise<{ items: MediaItem[]; total: number; hasMore: boolean }> {
+  const pool = await fetchSharedMediaPool();
+  const filtered = options.type ? pool.filter((m) => m.type === options.type) : pool;
+  const offset = Math.max(0, Number(options.offset) || 0);
+  const limit = Math.min(200, Math.max(1, Number(options.limit) || 48));
+  const items = filtered.slice(offset, offset + limit);
+  return {
+    items,
+    total: filtered.length,
+    hasMore: offset + items.length < filtered.length,
+  };
 }
 
 function normalizeGenreSet(genreInput: string | string[]): Set<string> {
@@ -619,11 +856,24 @@ async function loadSiteSettingsForServerDirect(): Promise<Record<string, any>> {
 
   let sbSettings: Record<string, any> = {};
   if (hasCustomServerSupabaseEnv()) {
-    const sbRes: any = await runSupabaseWithTimeout(
+    let sbRes: any = await runSupabaseWithTimeout(
       async (supabase) =>
-        supabase.from("settings").select("*").in("id", ["global", "global_extended_v1"]),
+        supabase
+          .from("settings")
+          .select(SERVER_SETTINGS_COLUMNS)
+          .in("id", ["global", "global_extended_v1"]),
       4000
     );
+    if (sbRes?.error && isMissingServerColumnError(sbRes.error)) {
+      sbRes = await runSupabaseWithTimeout(
+        async (supabase) =>
+          supabase
+            .from("settings")
+            .select("id, ad_direct_link")
+            .in("id", ["global", "global_extended_v1"]),
+        4000
+      );
+    }
     if (sbRes?.data && Array.isArray(sbRes.data)) {
       const globalRow = sbRes.data.find((r: any) => r.id === "global");
       const extendedRow = sbRes.data.find((r: any) => r.id === "global_extended_v1");
@@ -696,15 +946,28 @@ async function loadSiteSettingsForServerDirect(): Promise<Record<string, any>> {
 const getCachedSiteSettings = unstable_cache(
   loadSiteSettingsForServerDirect,
   ["server-site-settings-v3"],
-  { revalidate: 600 }
+  { revalidate: 600, tags: ["server-site-settings"] }
 );
 
 export async function fetchSiteSettingsForServer(): Promise<Record<string, any>> {
+  if (serverSiteSettingsMemoryCache && Date.now() < serverSiteSettingsMemoryCache.expiresAt) {
+    return serverSiteSettingsMemoryCache.settings;
+  }
   try {
-    return await getCachedSiteSettings();
+    const resolved = await getCachedSiteSettings();
+    serverSiteSettingsMemoryCache = {
+      settings: resolved,
+      expiresAt: Date.now() + 300_000,
+    };
+    return resolved;
   } catch {
     try {
-      return await loadSiteSettingsForServerDirect();
+      const resolved = await loadSiteSettingsForServerDirect();
+      serverSiteSettingsMemoryCache = {
+        settings: resolved,
+        expiresAt: Date.now() + 300_000,
+      };
+      return resolved;
     } catch {
       return {};
     }

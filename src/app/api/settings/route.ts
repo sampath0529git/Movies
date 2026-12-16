@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import fs from "fs";
 import path from "path";
 import { verifyAdminRequest } from "@/lib/admin-auth";
 import { hasServerTmdbApiKey, saveServerTmdbApiKey } from "@/lib/tmdb-server-key";
+import {
+  fetchSiteSettingsForServer,
+  invalidateServerSiteSettingsCache,
+} from "@/lib/server-media";
 
 function getDataDir(): string {
   try {
@@ -139,13 +144,20 @@ function writeSettingsFile(settings: PersistedSiteSettings) {
 
 export async function GET() {
   try {
-    const settings = readSettingsFile();
-    const hasTmdbApiKey = await hasServerTmdbApiKey();
+    const [serverSettings, hasTmdbApiKey] = await Promise.all([
+      fetchSiteSettingsForServer(),
+      hasServerTmdbApiKey(),
+    ]);
+    const localSettings = readSettingsFile();
+    const settings =
+      localSettings.updatedAt > (Number(serverSettings?.updatedAt) || 0)
+        ? localSettings
+        : { ...localSettings, ...serverSettings };
     return NextResponse.json(
       { ok: true, settings, hasTmdbApiKey },
       {
         headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
         },
       }
     );
@@ -154,7 +166,7 @@ export async function GET() {
       { ok: true, settings: { ...memorySettingsFallback }, hasTmdbApiKey: false },
       {
         headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
         },
       }
     );
@@ -244,6 +256,10 @@ export async function POST(request: NextRequest) {
     };
 
     writeSettingsFile(next);
+    invalidateServerSiteSettingsCache();
+    try {
+      revalidateTag("server-site-settings", { expire: 0 });
+    } catch {}
 
     if ("tmdbApiKey" in body) {
       await saveServerTmdbApiKey(body.tmdbApiKey);

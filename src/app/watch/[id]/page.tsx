@@ -4,6 +4,8 @@ import { WatchSkeleton } from "@/components/Skeletons";
 import { WatchRouteContent } from "@/components/WatchRouteContent";
 import { buildWatchMetadata } from "@/lib/seo-schema";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

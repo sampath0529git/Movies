@@ -4,7 +4,7 @@ import { HomePageClient } from "@/components/HomePageClient";
 import { HomeSkeleton } from "@/components/Skeletons";
 import { fetchHomeTrendingMedia } from "@/lib/server-media";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Watch Free Movies Online HD | Moviezen Streaming TV Shows",

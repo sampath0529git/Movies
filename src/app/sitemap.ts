@@ -1,9 +1,7 @@
 import type { MetadataRoute } from "next";
 import {
   fetchCatalogInitialMedia,
-  getServerSupabase,
-  shouldSkipServerSupabase,
-  markServerSupabaseUnhealthy,
+  fetchAllCollectionsForServer,
 } from "@/lib/server-media";
 
 export const revalidate = 3600;
@@ -47,38 +45,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn("Sitemap media query warning:", err);
   }
 
-  // 2. Include Supabase collections
-  if (!shouldSkipServerSupabase()) {
-    try {
-      const supabase = getServerSupabase();
-      const colRes = await supabase
-        .from("collections")
-        .select("id, slug, updated_at, created_at")
-        .limit(500);
-
-      if (colRes.error) {
-        const msg = String(colRes.error?.message || "");
-        if (msg.includes("ENOTFOUND") || msg.includes("fetch failed")) {
-          markServerSupabaseUnhealthy(true);
-        }
-      } else if (colRes.data) {
-        colRes.data.forEach((col: any) => {
-          const url = `${canonicalDomain}/collections/${col.slug || col.id}`;
-          if (!seenUrls.has(url)) {
-            seenUrls.add(url);
-            entries.push({
-              url,
-              lastModified: safeDate(col.updated_at || col.created_at),
-              changeFrequency: "weekly",
-              priority: 0.8,
-            });
-          }
+  // 2. Include server-cached Supabase collections
+  try {
+    const cols = await fetchAllCollectionsForServer();
+    for (const col of cols) {
+      const url = `${canonicalDomain}/collections/${col.slug || col.id}`;
+      if (!seenUrls.has(url)) {
+        seenUrls.add(url);
+        entries.push({
+          url,
+          lastModified: safeDate(col.updatedAt || col.createdAt),
+          changeFrequency: "weekly",
+          priority: 0.8,
         });
       }
-    } catch (error) {
-      markServerSupabaseUnhealthy(true);
-      console.warn("Supabase sitemap query warning:", error);
     }
+  } catch (error) {
+    console.warn("Supabase sitemap query warning:", error);
   }
 
   return entries;

@@ -4,7 +4,7 @@ import { MoviesPageClient } from "@/components/RouteWrappers";
 import { CatalogSkeleton } from "@/components/Skeletons";
 import { fetchCatalogInitialMedia } from "@/lib/server-media";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Best Free Movie Streaming Websites for HD Movies",

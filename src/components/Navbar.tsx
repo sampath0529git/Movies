@@ -26,6 +26,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { signOutUser } from "../supabase";
+import { fetchCachedSearch, getCachedClientSearch } from "../lib/client-search";
 import { useAppContext } from "./MediaContext";
 import { optimizeImageUrl } from "../utils/image";
 import ResilientImage from "./ResilientImage";
@@ -181,7 +182,7 @@ export default function Navbar({
     router.prefetch(target);
   };
 
-  // Debounced API search fallback so search finds titles across the full catalog (not just loaded 48 items)
+  // Debounced API search fallback (400ms + client cache to avoid per-keystroke query spikes)
   useEffect(() => {
     if (!isSearchOpen && !isMobileSearchOpen) return;
     const q = searchQuery.trim();
@@ -191,21 +192,27 @@ export default function Navbar({
       return;
     }
 
+    const cached = getCachedClientSearch(q);
+    if (cached !== null) {
+      setRemoteSuggestions(cached);
+      setIsRemoteSearching(false);
+      return;
+    }
+
     const controller = new AbortController();
     setIsRemoteSearching(true);
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((res) => (res.ok ? res.json() : { results: [] }))
-        .then((data) => {
-          if (!controller.signal.aborted && Array.isArray(data?.results)) {
-            setRemoteSuggestions(data.results);
+      fetchCachedSearch(q, controller.signal)
+        .then((results) => {
+          if (!controller.signal.aborted) {
+            setRemoteSuggestions(results);
           }
         })
         .catch(() => {})
         .finally(() => {
           if (!controller.signal.aborted) setIsRemoteSearching(false);
         });
-    }, 220);
+    }, 400);
 
     return () => {
       clearTimeout(timer);

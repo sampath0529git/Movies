@@ -1,31 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  fetchCatalogInitialMedia,
+  fetchSharedMediaPool,
   getServerSupabase,
   shouldSkipServerSupabase,
   markServerSupabaseUnhealthy,
 } from "@/lib/server-media";
 
+const SEARCH_COLUMNS =
+  "id, title, type, image_url, banner_url, rating, year, quality, genre, country, network, custom_slug, itemStatus:subtitles->>status";
+
+const SEARCH_CACHE_TTL_MS = 300_000;
+const searchResultCache = new Map<string, { results: any[]; expiresAt: number }>();
+
+const SEARCH_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+};
+
 export async function GET(request: NextRequest) {
   try {
     const q = (request.nextUrl.searchParams.get("q") || "").trim();
     if (q.length < 2) {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json({ results: [] }, { headers: SEARCH_CACHE_HEADERS });
     }
 
     const queryLower = q.toLowerCase();
+    const cached = searchResultCache.get(queryLower);
+    if (cached && Date.now() < cached.expiresAt) {
+      return NextResponse.json(
+        { results: cached.results },
+        { headers: SEARCH_CACHE_HEADERS }
+      );
+    }
+
     const results: any[] = [];
     const seenIds = new Set<string>();
 
-    // 1. Query Supabase primary database when configured
-    if (!shouldSkipServerSupabase()) {
+    // 1. Search cached shared media pool first (avoids per-keystroke Supabase egress)
+    try {
+      const fullPool = await fetchSharedMediaPool();
+      for (const item of fullPool) {
+        if (seenIds.has(item.id)) continue;
+        const titleStr = String(item.title || "").toLowerCase();
+        if (titleStr.includes(queryLower)) {
+          seenIds.add(item.id);
+          results.push(item);
+        }
+      }
+    } catch {
+      // Ignore pool fallback error
+    }
+
+    // 2. Query Supabase lightweight columns only if cached pool yielded nothing
+    if (results.length === 0 && !shouldSkipServerSupabase()) {
       try {
         const supabase = getServerSupabase();
         const { data, error } = await supabase
           .from("media")
-          .select("*")
+          .select(SEARCH_COLUMNS)
           .ilike("title", `%${q}%`)
-          .limit(30);
+          .range(0, 19);
         if (error) {
           const msg = String(error?.message || error?.details || "");
           if (msg.includes("ENOTFOUND") || msg.includes("fetch failed") || msg.includes("AbortError")) {
@@ -33,9 +66,7 @@ export async function GET(request: NextRequest) {
           }
         } else if (data) {
           data.forEach((d: any) => {
-            const extra = d.subtitles && typeof d.subtitles === "object" ? d.subtitles : {};
-            const itemStatus = d.status || extra.status || "Published";
-            if (itemStatus === "Draft") return;
+            if (d.itemStatus === "Draft") return;
             seenIds.add(d.id);
             results.push({
               id: d.id,
@@ -48,33 +79,14 @@ export async function GET(request: NextRequest) {
               genre: d.genre || "",
               country: d.country || "",
               network: d.network || "",
-              description: d.description || "",
               slug: d.custom_slug || "",
-              videoUrl: d.stream_url || "",
-              bannerUrl: d.banner_url || extra.bannerUrl || "",
+              bannerUrl: d.banner_url || "",
             });
           });
         }
       } catch (err) {
         markServerSupabaseUnhealthy(true);
         console.warn("Supabase search fallback:", err);
-      }
-    }
-
-    // 2. Also check full catalog pool (covers local store & all published items)
-    if (results.length < 20) {
-      try {
-        const fullPool = await fetchCatalogInitialMedia();
-        for (const item of fullPool) {
-          if (seenIds.has(item.id)) continue;
-          const titleStr = String(item.title || "").toLowerCase();
-          if (titleStr.includes(queryLower)) {
-            seenIds.add(item.id);
-            results.push(item);
-          }
-        }
-      } catch {
-        // Ignore pool fallback error
       }
     }
 
@@ -90,7 +102,19 @@ export async function GET(request: NextRequest) {
       return bRating - aRating || aTitle.localeCompare(bTitle);
     });
 
-    return NextResponse.json({ results: results.slice(0, 20) });
+    const sliced = results.slice(0, 20);
+    if (searchResultCache.size > 300) {
+      searchResultCache.clear();
+    }
+    searchResultCache.set(queryLower, {
+      results: sliced,
+      expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
+    });
+
+    return NextResponse.json(
+      { results: sliced },
+      { headers: SEARCH_CACHE_HEADERS }
+    );
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

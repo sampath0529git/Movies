@@ -292,7 +292,7 @@ async function resolveExistingMovies(existingMedia?: MediaItem[]): Promise<Media
       const to = from + BATCH_SIZE - 1;
       const { data, error } = await supabase
         .from('media')
-        .select('id, title, type, year, subtitles')
+        .select('id, title, type, year, custom_slug, tmdbId:subtitles->>tmdbId, releaseDate:subtitles->>releaseDate')
         .eq('type', 'MOVIE')
         .order('created_at', { ascending: false })
         .range(from, to);

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { MediaCollection } from '../types';
-import { supabase, isUsingCustomSupabaseEnv } from '../supabase';
+import { supabase, isUsingCustomSupabaseEnv, getActiveAuthBearerToken } from '../supabase';
 
 export const DEFAULT_COLLECTIONS: MediaCollection[] = [
   {
@@ -83,10 +83,18 @@ export const DEFAULT_COLLECTIONS: MediaCollection[] = [
 ];
 
 const STORAGE_KEY = 'moviezen_curated_collections';
+const STORAGE_TS_KEY = 'moviezen_curated_collections_ts';
+const COLLECTIONS_CACHE_TTL_MS = 5 * 60 * 1000;
 
-function getStoredCollections(): MediaCollection[] {
+function getStoredCollections(requireFresh = false): MediaCollection[] | null {
   if (typeof window === 'undefined') return DEFAULT_COLLECTIONS;
   try {
+    if (requireFresh) {
+      const ts = Number(localStorage.getItem(STORAGE_TS_KEY) || 0);
+      if (!ts || Date.now() - ts >= COLLECTIONS_CACHE_TTL_MS) {
+        return null;
+      }
+    }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -97,13 +105,14 @@ function getStoredCollections(): MediaCollection[] {
   } catch (e) {
     console.warn('Failed to parse stored collections:', e);
   }
-  return DEFAULT_COLLECTIONS;
+  return requireFresh ? null : DEFAULT_COLLECTIONS;
 }
 
 function saveStoredCollections(collections: MediaCollection[]) {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(collections));
+    localStorage.setItem(STORAGE_TS_KEY, String(Date.now()));
   } catch (e) {
     console.warn('Failed to save collections to localStorage:', e);
   }
@@ -126,22 +135,46 @@ function mapSupabaseCollection(d: any): MediaCollection {
 }
 
 export function useCollections() {
-  const [collections, setCollections] = useState<MediaCollection[]>(getStoredCollections);
+  const [collections, setCollections] = useState<MediaCollection[]>(() => getStoredCollections() || DEFAULT_COLLECTIONS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchCollections = useCallback(async () => {
+  const fetchCollections = useCallback(async (force = false) => {
     setLoading(true);
     setError(null);
+
+    if (!force) {
+      const freshStored = getStoredCollections(true);
+      if (freshStored && freshStored.length > 0) {
+        setCollections(freshStored);
+        setLoading(false);
+        return;
+      }
+    }
+
     let remoteCollections: MediaCollection[] = [];
 
-    // 1. Primary source: Supabase `collections` table
-    if (isUsingCustomSupabaseEnv) {
+    // 1. Primary source: cached /api/collections (server + CDN cached)
+    if (typeof window !== 'undefined') {
+      try {
+        const res = await fetch('/api/collections', force ? { cache: 'no-store' } : undefined);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.collections) && json.collections.length > 0) {
+            remoteCollections = json.collections;
+          }
+        }
+      } catch {}
+    }
+
+    // 2. Fallback: direct Supabase if API route returned nothing
+    if (remoteCollections.length === 0 && isUsingCustomSupabaseEnv) {
       try {
         const { data, error: sbError } = await supabase
           .from('collections')
-          .select('*')
-          .order('created_at', { ascending: false });
+          .select('id, title, slug, description, backdrop_url, poster_url, category, featured, item_ids, created_at, updated_at')
+          .order('created_at', { ascending: false })
+          .limit(200);
 
         if (sbError) {
           setError(sbError.message);
@@ -157,7 +190,7 @@ export function useCollections() {
       setCollections(remoteCollections);
       saveStoredCollections(remoteCollections);
     } else {
-      const stored = getStoredCollections();
+      const stored = getStoredCollections() || DEFAULT_COLLECTIONS;
       setCollections(stored);
     }
     setLoading(false);
@@ -223,6 +256,12 @@ export function useCollections() {
       return updated;
     });
 
+    getActiveAuthBearerToken().then((token) => {
+      if (token) {
+        fetch('/api/collections', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
+    }).catch(() => {});
+
     return record;
   };
 
@@ -243,13 +282,21 @@ export function useCollections() {
       saveStoredCollections(updated);
       return updated;
     });
+
+    getActiveAuthBearerToken().then((token) => {
+      if (token) {
+        fetch('/api/collections', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
+    }).catch(() => {});
   };
+
+  const refresh = useCallback(() => fetchCollections(true), [fetchCollections]);
 
   return {
     collections,
     loading,
     error,
-    refresh: fetchCollections,
+    refresh,
     saveCollection,
     deleteCollection,
   };

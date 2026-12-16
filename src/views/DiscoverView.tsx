@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams, useRouter } from "next/navigation";
 import SEO from "../components/SEO";
 import { compareMediaByReleaseDateDesc, isMediaRecentlyDeleted } from "../supabase";
+import { fetchCachedSearch, getCachedClientSearch } from "../lib/client-search";
 import {
   POPULAR_LANGUAGE_NAMES,
   OTHER_TMDB_LANGUAGE_NAMES,
@@ -163,12 +164,16 @@ export default function DiscoverView({
       setRemoteSearchResults([]);
       return;
     }
+    const cached = getCachedClientSearch(q);
+    if (cached !== null) {
+      setRemoteSearchResults(cached);
+      return;
+    }
     const controller = new AbortController();
-    fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : { results: [] }))
-      .then((data) => {
-        if (!controller.signal.aborted && Array.isArray(data?.results)) {
-          setRemoteSearchResults(data.results);
+    fetchCachedSearch(q, controller.signal)
+      .then((results) => {
+        if (!controller.signal.aborted) {
+          setRemoteSearchResults(results);
         }
       })
       .catch(() => {});

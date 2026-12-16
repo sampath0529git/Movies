@@ -7,6 +7,7 @@ import { MediaItem } from "../types";
 import { useTranslation } from "react-i18next";
 import { optimizeImageUrl } from "../utils/image";
 import ResilientImage from "./ResilientImage";
+import { fetchCachedSearch, getCachedClientSearch } from "../lib/client-search";
 
 interface PageSearchBarProps {
   onSelectMedia: (item: MediaItem) => void;
@@ -34,20 +35,27 @@ export default function PageSearchBar({ onSelectMedia, placeholder, defaultLocal
     }
     const timer = setTimeout(() => {
       setDebouncedQuery(searchQuery);
-    }, 250);
+    }, 400);
     return () => clearTimeout(timer);
   }, [searchQuery, defaultLocalSearch]);
 
   useEffect(() => {
     const q = debouncedQuery.trim();
     if (q.length >= 2) {
+      const cached = getCachedClientSearch(q);
+      if (cached !== null) {
+        setApiResults(cached);
+        setIsSearchOpen(true);
+        setIsSearching(false);
+        return;
+      }
+
       const controller = new AbortController();
       setIsSearching(true);
-      fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((res) => res.json())
-        .then((data) => {
+      fetchCachedSearch(q, controller.signal)
+        .then((results) => {
           if (!controller.signal.aborted) {
-            setApiResults(data.results || []);
+            setApiResults(results);
             setIsSearchOpen(true);
           }
         })

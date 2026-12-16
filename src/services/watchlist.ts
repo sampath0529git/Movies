@@ -7,6 +7,7 @@ import {
   supabase,
   isUsingCustomSupabaseEnv,
   mapSupabaseMedia,
+  LIGHTWEIGHT_MEDIA_COLUMNS,
 } from "../supabase";
 
 const STORAGE_KEY_PREFIX = "moviezen_watchlist_";
@@ -217,7 +218,7 @@ export function useWatchlist(user?: { id?: string; uid?: string } | null) {
           if (missingIds.length > 0) {
             const { data } = await supabase
               .from("media")
-              .select("*")
+              .select(LIGHTWEIGHT_MEDIA_COLUMNS)
               .in("id", missingIds);
             const fetchedItems = (data || []).map(mapSupabaseMedia);
             if (fetchedItems.length > 0 && isMounted) {

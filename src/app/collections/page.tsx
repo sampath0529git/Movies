@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { CollectionsListPageClient } from "@/components/RouteWrappers";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Curated Movie Collections & Film Sagas",
   description:

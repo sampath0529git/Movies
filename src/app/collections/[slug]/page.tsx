@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { CollectionDetailPageClient } from "@/components/RouteWrappers";
 import { buildCollectionMetadata } from "@/lib/seo-schema";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

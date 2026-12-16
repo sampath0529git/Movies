@@ -8,7 +8,21 @@ import {
   deleteLocalMediaItem,
   DuplicateMediaError,
 } from "@/lib/local-media-store";
-import { invalidateServerMediaCache } from "@/lib/server-media";
+import {
+  invalidateServerMediaCache,
+  fetchSharedMediaPool,
+  fetchPaginatedMediaPool,
+  fetchMediaItemForSEO,
+  fetchActorMediaForServer,
+} from "@/lib/server-media";
+
+const PUBLIC_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+};
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
 
 function revalidateCatalogPaths() {
   invalidateServerMediaCache();
@@ -27,32 +41,61 @@ export async function GET(request: NextRequest) {
   try {
     const id = request.nextUrl.searchParams.get("id");
     const slug = request.nextUrl.searchParams.get("slug");
+    const actor = request.nextUrl.searchParams.get("actor");
     const includeDrafts = request.nextUrl.searchParams.get("includeDrafts") === "1";
 
     if (id || slug) {
-      const item = findLocalMediaItem(id || slug || "");
+      const target = id || slug || "";
+      const item = includeDrafts
+        ? findLocalMediaItem(target)
+        : await fetchMediaItemForSEO(target);
       return NextResponse.json(
         { ok: true, item },
         {
-          headers: {
-            "Cache-Control": "no-store, no-cache, must-revalidate",
-          },
+          headers: includeDrafts ? NO_STORE_HEADERS : PUBLIC_CACHE_HEADERS,
         }
       );
     }
 
-    const allItems = readLocalMediaItems();
-    const items = includeDrafts
-      ? allItems
-      : allItems.filter((item) => item.status !== "Draft");
+    if (actor) {
+      const items = await fetchActorMediaForServer(actor);
+      return NextResponse.json(
+        { ok: true, items, total: items.length },
+        { headers: PUBLIC_CACHE_HEADERS }
+      );
+    }
 
+    if (includeDrafts) {
+      const allItems = readLocalMediaItems();
+      return NextResponse.json(
+        { ok: true, items: allItems, total: allItems.length, hasMore: false },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const rawType = (request.nextUrl.searchParams.get("type") || "").toUpperCase();
+    const typeFilter = rawType === "MOVIE" || rawType === "TV" ? rawType : undefined;
+    const hasPagination =
+      request.nextUrl.searchParams.has("limit") || request.nextUrl.searchParams.has("offset");
+
+    if (hasPagination || typeFilter) {
+      const offsetParam = Number(request.nextUrl.searchParams.get("offset") || "0");
+      const limitParam = Number(request.nextUrl.searchParams.get("limit") || "48");
+      const { items, total, hasMore } = await fetchPaginatedMediaPool({
+        type: typeFilter,
+        offset: Number.isFinite(offsetParam) ? offsetParam : 0,
+        limit: Number.isFinite(limitParam) ? limitParam : 48,
+      });
+      return NextResponse.json(
+        { ok: true, items, total, hasMore },
+        { headers: PUBLIC_CACHE_HEADERS }
+      );
+    }
+
+    const items = await fetchSharedMediaPool();
     return NextResponse.json(
-      { ok: true, items, total: items.length },
-      {
-        headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate",
-        },
-      }
+      { ok: true, items, total: items.length, hasMore: false },
+      { headers: PUBLIC_CACHE_HEADERS }
     );
   } catch (err: any) {
     return NextResponse.json(
