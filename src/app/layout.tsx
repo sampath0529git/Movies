@@ -9,11 +9,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://moviezen.me"),
   title: {
-    default: "Watch Free Movies Online HD | Moviezen Streaming TV Shows",
+    default: "Watch Movies and TV Shows Online Free",
     template: "%s | MovieZen",
   },
   description:
-    "Stream free HD movies and TV shows on Moviezen. Watch latest films, popular series, and top IMDB hits online with smooth streaming. No signup required.",
+    "Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required.",
   verification: {
     google: "lA274MyMvk4fECrwcKC5MNLHaR6wyU8q-gmazToz3R4",
     other: {
@@ -35,9 +35,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://moviezen.me/",
-    title: "Watch Free Movies Online HD | Moviezen Streaming TV Shows",
+    title: "Watch Movies and TV Shows Online Free",
     description:
-      "Stream free HD movies and TV shows on Moviezen. Watch latest films, popular series, and top IMDB hits online with smooth streaming. No signup required.",
+      "Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required.",
     siteName: "MovieZen",
     images: [
       {
@@ -49,9 +49,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Watch Free Movies Online HD | Moviezen Streaming TV Shows",
+    title: "Watch Movies and TV Shows Online Free",
     description:
-      "Stream free HD movies and TV shows on Moviezen. Watch latest films, popular series, and top IMDB hits online with smooth streaming. No signup required.",
+      "Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required.",
     images: [
       "https://iillvnrkagibvnisuyth.supabase.co/storage/v1/object/public/moviezen/moviezenog.png",
     ],
@@ -67,7 +67,7 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "MovieZen",
-    alternateName: ["Movie Zen", "MovieZen Stream"],
+    alternateName: "MovieZen",
     url: "https://moviezen.me/",
     potentialAction: {
       "@type": "SearchAction",
@@ -95,7 +95,7 @@ export default function RootLayout({
     applicationCategory: "EntertainmentApplication",
     operatingSystem: "All",
     description:
-      "Stream free HD movies and TV shows on Moviezen. Watch latest films, popular series, and top IMDB hits online with smooth streaming. No signup required.",
+      "Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required.",
   };
 
   const extensionFetchGuardScript = `

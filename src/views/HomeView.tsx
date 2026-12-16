@@ -215,8 +215,7 @@ export default function HomeView({
   return (
     <div className="flex-grow flex flex-col items-center justify-center p-6 md:p-8 bg-[#111111] min-h-[calc(100vh-140px)]">
       <SEO 
-        title="Free Movie Streaming Websites | Free Sites to Watch Movies" 
-        description="Looking for free movie streaming websites? MovieZen is the best choice among free online movie streaming sites for watching movies in HD without registration. Fast, secure, and updated daily."
+        description="Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required."
         keywords={["free movie streaming websites", "free online movie streaming sites", "free sites to watch movies", "watch movies online", "free movies", "123movies", "fmovies", "yesmovies", "putlocker", "streaming", "moviezen"]}
       />
       <div className="flex items-center gap-1 mb-6 drop-shadow-[0_0_15px_rgba(220,38,38,0.3)] select-none">

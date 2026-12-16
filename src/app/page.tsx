@@ -7,9 +7,11 @@ import { fetchHomeTrendingMedia } from "@/lib/server-media";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Watch Free Movies Online HD | Moviezen Streaming TV Shows",
+  title: {
+    absolute: "Watch Movies and TV Shows Online Free",
+  },
   description:
-    "Stream free HD movies and TV shows on Moviezen. Watch latest films, popular series, and top IMDB hits online with smooth streaming. No signup required.",
+    "Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required.",
   keywords: [
     "free movie streaming websites",
     "free online movie streaming sites",

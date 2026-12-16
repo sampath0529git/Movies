@@ -15,7 +15,7 @@ interface SEOProps {
 
 export default function SEO({ title, description, type = 'website', item, url, keywords, image }: SEOProps) {
   const siteName = "MovieZen";
-  const defaultDescription = "Stream free HD movies and TV shows on Moviezen. Watch latest films, popular series, and top IMDB hits online with smooth streaming. No signup required.";
+  const defaultDescription = "Watch free HD movies and TV shows online on MovieZen. Explore the latest movies, popular TV series and top-rated films. No signup required.";
   
   const rawUrl = url || (typeof window !== 'undefined' ? window.location.href : '');
   let currentUrl = rawUrl;
@@ -46,7 +46,7 @@ export default function SEO({ title, description, type = 'website', item, url, k
   // Base details based on item
   const formattedTitle = item 
     ? (item.seoTitle || `Watch ${item.title} ${item.year ? `(${item.year})` : ''} Online Free | Full ${item.type === 'MOVIE' ? 'Movie' : 'TV Show'} HD - ${siteName}`) 
-    : (title ? `${title} | ${siteName}` : `Watch Free Movies Online HD | Moviezen Streaming TV Shows`);
+    : (title ? `${title} | ${siteName}` : `Watch Movies and TV Shows Online Free`);
 
   const safeDescription = typeof item?.description === "string" ? item.description : "";
   const formattedDescription = item
